@@ -3,7 +3,8 @@
 use std::collections::VecDeque;
 use std::ffi::{c_char, c_double, c_int, c_void, CStr, CString};
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 type Handle = *mut c_void;
 
@@ -22,6 +23,12 @@ struct MpvEventEndFile {
 }
 
 #[repr(C)]
+struct MpvEventClientMessage {
+    num_args: c_int,
+    args: *const *const c_char,
+}
+
+#[repr(C)]
 struct MpvEventLogMessage {
     prefix: *const c_char,
     level: *const c_char,
@@ -35,6 +42,9 @@ const LOG_KEEP: usize = 60;
 const MPV_EVENT_START_FILE: c_int = 6;
 const MPV_EVENT_END_FILE: c_int = 7;
 const MPV_EVENT_FILE_LOADED: c_int = 8;
+const MPV_EVENT_CLIENT_MESSAGE: c_int = 16;
+/// Pointer moves over the picture are passed on at most this often.
+const MOVE_EVERY: Duration = Duration::from_millis(200);
 const MPV_END_FILE_REASON_EOF: c_int = 0;
 const MPV_END_FILE_REASON_ERROR: c_int = 4;
 
@@ -58,6 +68,8 @@ pub struct PlaybackEvent {
     pub error: Option<String>,
 }
 
+type InputFn = Box<dyn Fn(&str) + Send + Sync>;
+
 pub struct Mpv {
     _lib: libloading::Library,
     api: Api,
@@ -65,6 +77,10 @@ pub struct Mpv {
     pub last_event: Arc<Mutex<PlaybackEvent>>,
     /// Recent libmpv/ffmpeg warnings and errors for the current file, passwords removed.
     pub log: Arc<Mutex<VecDeque<String>>>,
+    /// Told "move" or "dblclick" for mouse input over the picture.
+    on_input: OnceLock<InputFn>,
+    /// Prefix for this player's lines in the app log.
+    label: &'static str,
 }
 
 // The mpv client API is thread-safe: every function may be called from any thread.
@@ -102,6 +118,15 @@ fn cstr(s: &str) -> CString {
 impl Mpv {
     /// Load libmpv from `dll`, create a player that draws into the native window `wid`.
     pub fn new(dll: &Path, wid: isize) -> Result<Arc<Self>, String> {
+        Self::create(dll, Some(wid))
+    }
+
+    /// A second player with no picture, for live sound on its own connection.
+    pub fn new_sound(dll: &Path) -> Result<Arc<Self>, String> {
+        Self::create(dll, None)
+    }
+
+    fn create(dll: &Path, wid: Option<isize>) -> Result<Arc<Self>, String> {
         unsafe {
             let lib = libloading::Library::new(dll)
                 .map_err(|e| format!("could not load {}: {e}", dll.display()))?;
@@ -138,27 +163,48 @@ impl Mpv {
                     error: None,
                 })),
                 log: Arc::new(Mutex::new(VecDeque::new())),
+                on_input: OnceLock::new(),
+                label: if wid.is_some() { "player" } else { "sound" },
             };
 
-            let wid_s = wid.to_string();
-            for (k, v) in [
+            let wid_s = wid.unwrap_or(0).to_string();
+            let common = [
+                ("idle", "yes"),
+                ("rtsp-transport", "tcp"),
+                ("network-timeout", "8"),
+                ("terminal", "no"),
+            ];
+            let picture = [
+                // A clip stays on its last frame at the end.
+                ("keep-open", "yes"),
                 ("wid", wid_s.as_str()),
                 ("vo", "gpu-next"),
                 ("hwdec", "auto-safe"),
-                ("idle", "yes"),
-                ("keep-open", "yes"),
                 ("force-window", "yes"),
                 ("osc", "no"),
                 ("osd-level", "0"),
                 ("input-default-bindings", "no"),
                 ("input-vo-keyboard", "no"),
-                ("input-cursor", "no"),
+                // Mouse input reaches mpv only for the bindings below (no default
+                // bindings); the page never sees the pointer over this window.
+                ("input-cursor", "yes"),
+                ("window-dragging", "no"),
                 ("cursor-autohide", "no"),
-                ("rtsp-transport", "tcp"),
-                ("network-timeout", "8"),
                 ("background-color", "#000000"),
-                ("terminal", "no"),
-            ] {
+            ];
+            // keep-open=no: a dropped connection ends the file ("ended"), so it is retried
+            // instead of sitting paused at the end of the stream.
+            // audio-buffer 0.5 s (default 0.2): Wi-Fi delivers the camera's sound in bursts,
+            // and the smaller buffer ran dry every few seconds ("audio device underrun").
+            let sound_only = [
+                ("keep-open", "no"),
+                ("vo", "null"),
+                ("vid", "no"),
+                ("input-default-bindings", "no"),
+                ("audio-buffer", "0.5"),
+            ];
+            let extra: &[(&str, &str)] = if wid.is_some() { &picture } else { &sound_only };
+            for &(k, v) in common.iter().chain(extra) {
                 let r = (mpv.api.set_option_string)(handle, cstr(k).as_ptr(), cstr(v).as_ptr());
                 if r < 0 {
                     crate::applog::write(&format!("mpv option {k}={v} rejected: {}", mpv.err(r)));
@@ -171,6 +217,14 @@ impl Mpv {
             }
 
             (mpv.api.request_log_messages)(handle, cstr("warn").as_ptr());
+
+            let keys: &[(&str, &str)] =
+                if wid.is_some() { &[("MOUSE_MOVE", "move"), ("MBTN_LEFT_DBL", "dblclick")] } else { &[] };
+            for &(key, what) in keys {
+                if let Err(e) = mpv.command(&["keybind", key, &format!("script-message tapfeed-input {what}")]) {
+                    crate::applog::write(&format!("mpv keybind {key} failed: {e}"));
+                }
+            }
 
             let mpv = Arc::new(mpv);
             Self::spawn_event_thread(mpv.clone());
@@ -186,11 +240,43 @@ impl Mpv {
         }
     }
 
+    /// Set once, right after the player starts.
+    pub fn on_input(&self, f: impl Fn(&str) + Send + Sync + 'static) {
+        let _ = self.on_input.set(Box::new(f));
+    }
+
+    fn client_message(&self, m: &MpvEventClientMessage, last_move: &mut Option<Instant>) {
+        let args: Vec<String> = (0..m.num_args.max(0) as usize)
+            .map(|i| unsafe {
+                let p = *m.args.add(i);
+                if p.is_null() { String::new() } else { CStr::from_ptr(p).to_string_lossy().into_owned() }
+            })
+            .collect();
+        if args.len() != 2 || args[0] != "tapfeed-input" {
+            return;
+        }
+        let what = args[1].as_str();
+        if what == "move" {
+            if last_move.is_some_and(|t| t.elapsed() < MOVE_EVERY) {
+                return;
+            }
+            *last_move = Some(Instant::now());
+        }
+        if let Some(f) = self.on_input.get() {
+            f(what);
+        }
+    }
+
     fn spawn_event_thread(mpv: Arc<Mpv>) {
+        let mut last_move = None;
         std::thread::spawn(move || loop {
             let ev = unsafe { &*(mpv.api.wait_event)(mpv.handle, 1.0) };
             let update = match ev.event_id {
                 MPV_EVENT_SHUTDOWN => break,
+                MPV_EVENT_CLIENT_MESSAGE if !ev.data.is_null() => {
+                    mpv.client_message(unsafe { &*(ev.data as *const MpvEventClientMessage) }, &mut last_move);
+                    None
+                }
                 MPV_EVENT_LOG_MESSAGE if !ev.data.is_null() => {
                     mpv.record_log(unsafe { &*(ev.data as *const MpvEventLogMessage) });
                     None
@@ -221,7 +307,7 @@ impl Mpv {
             if p.is_null() { String::new() } else { CStr::from_ptr(p).to_string_lossy().into_owned() }
         };
         let line = redact(&format!("[{}] {}: {}", s(m.prefix), s(m.level), s(m.text).trim_end()));
-        crate::applog::write(&format!("player: {line}"));
+        crate::applog::write(&format!("{}: {line}", self.label));
         let mut log = self.log.lock().unwrap();
         if log.len() >= LOG_KEEP {
             log.pop_front();

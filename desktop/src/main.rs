@@ -6,6 +6,7 @@ mod config;
 mod creds;
 mod helper;
 mod mpv;
+mod remux;
 mod runtime;
 mod update;
 mod video_host;
@@ -62,6 +63,7 @@ struct App {
     media: Mutex<Media>,
     /// Live view was stopped for a download; resume it when the queue is empty.
     live_paused: Mutex<bool>,
+    sound: Mutex<Sound>,
     downloads: Mutex<Vec<Download>>,
     wake: tokio::sync::Notify,
 }
@@ -104,16 +106,116 @@ fn clip_base(start: i64, end: i64) -> String {
     format!("tapo_{}_{}_{}", s.format("%Y%m%d"), s.format("%H%M%S"), e.format("%H%M%S"))
 }
 
-/// An existing download of this clip (.ts from this app, .mp4 from the Python one).
+/// What a finished download can be, best first: .mkv (the camera's sound made playable,
+/// see remux.rs), .ts (straight from the camera), .mp4 (from the Python app).
+const CLIP_EXTS: [&str; 3] = ["mkv", "ts", "mp4"];
+
+/// An existing download of this clip.
 /// A `.part` file next to it means the download never finished.
 fn existing_file(dir: &Path, start: i64, end: i64) -> Option<PathBuf> {
     let base = clip_base(start, end);
-    ["ts", "mp4"].iter().map(|x| dir.join(format!("{base}.{x}"))).find(|p| {
+    CLIP_EXTS.iter().map(|x| dir.join(format!("{base}.{x}"))).find(|p| {
         p.metadata().map(|m| m.len() > 1024).unwrap_or(false) && !part_marker(p).exists()
     })
 }
 
+/// File names and sizes in `dir`, read once so a day of clips needs no file check each.
+fn dir_index(dir: &Path) -> std::collections::HashMap<String, u64> {
+    let Ok(entries) = std::fs::read_dir(dir) else { return Default::default() };
+    entries
+        .flatten()
+        .filter_map(|e| Some((e.file_name().into_string().ok()?, e.metadata().ok()?.len())))
+        .collect()
+}
+
+/// `existing_file`, looked up in a `dir_index` of `dir`.
+fn indexed_file(dir: &Path, index: &std::collections::HashMap<String, u64>, start: i64, end: i64) -> Option<PathBuf> {
+    let base = clip_base(start, end);
+    CLIP_EXTS
+        .iter()
+        .map(|x| format!("{base}.{x}"))
+        .find(|n| index.get(n).is_some_and(|&len| len > 1024) && !index.contains_key(&format!("{n}.part")))
+        .map(|n| dir.join(n))
+}
+
 use runtime::part_marker;
+
+/// A recording's file now: a .ts converted since the page learnt its path is a .mkv.
+fn current_file(path: &str) -> PathBuf {
+    let p = PathBuf::from(path);
+    if !p.exists() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("ts")) {
+        let mkv = p.with_extension("mkv");
+        if mkv.exists() {
+            return mkv;
+        }
+    }
+    p
+}
+
+/// Rewrites a finished camera recording as .mkv so its sound plays (see remux.rs).
+/// The new file, or None when not needed or not possible (the .ts is then kept as it is).
+/// The .ts itself stays: delete it with `remove_soon` once nothing reads it.
+fn convert_clip(ts: &Path) -> Option<PathBuf> {
+    if part_marker(ts).exists() || !remux::needs_remux(ts) {
+        return None;
+    }
+    let mkv = ts.with_extension("mkv");
+    // Written under the unfinished-download name, so a crash leaves nothing that looks done.
+    let tmp = part_marker(&mkv);
+    let name = ts.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let began = std::time::Instant::now();
+    let done = remux::ts_to_mkv(ts, &tmp).and_then(|r| {
+        std::fs::rename(&tmp, &mkv).map_err(|e| format!("rename: {e}"))?;
+        Ok(r)
+    });
+    match done {
+        Ok(r) => {
+            applog::write(&format!(
+                "{name}: sound made playable ({:.0} s of sound, {} pictures) in {:.1} s",
+                r.audio_seconds,
+                r.video_frames,
+                began.elapsed().as_secs_f64()
+            ));
+            Some(mkv)
+        }
+        Err(e) => {
+            applog::write(&format!("{name}: sound left as recorded: {e}"));
+            let _ = std::fs::remove_file(&tmp);
+            None
+        }
+    }
+}
+
+/// Delete a file the player may still be letting go of, without waiting for it.
+fn remove_soon(path: PathBuf) {
+    std::thread::spawn(move || {
+        for _ in 0..50 {
+            if std::fs::remove_file(&path).is_ok() || !path.exists() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+        applog::write(&format!("could not remove {} (in use)", path.display()));
+    });
+}
+
+/// A clip that was playing from `old` (started while it downloaded) carries on from
+/// `new` at the same point, now with its sound.
+fn switch_playback(app: &App, old: &str, new: &Path) {
+    let mut media = app.media.lock().unwrap();
+    if *media != Media::Clip(old.to_string()) {
+        return;
+    }
+    let Ok(p) = player(app) else { return };
+    let new = new.to_string_lossy().to_string();
+    let start = p.get("time-pos").map(|t| format!("start={t}")).unwrap_or_default();
+    // The growing .ts played without sound (see play_file).
+    let _ = p.set("aid", "auto");
+    match p.command(&["loadfile", &new, "replace", "-1", &start]) {
+        Ok(()) => *media = Media::Clip(new),
+        Err(e) => applog::write(&format!("could not carry on in the converted clip: {e}")),
+    }
+}
 
 fn signed_in_host(app: &App) -> Res<String> {
     app.session.lock().unwrap().as_ref().map(|s| s.host.clone())
@@ -327,12 +429,33 @@ async fn connect(
 
 #[tauri::command]
 async fn disconnect(handle: AppHandle, app: State<'_, App>) -> Res<()> {
-    if let Ok(p) = player(&app) {
+    end_session(&handle, &app);
+    let _ = app.helper.call("disconnect", json!({}), SHORT).await;
+    Ok(())
+}
+
+/// Restarts the camera. It drops off the network for about a minute, so the
+/// session ends here too and the user signs in again afterwards.
+#[tauri::command]
+async fn reboot_camera(handle: AppHandle, app: State<'_, App>) -> Res<()> {
+    if app.session.lock().unwrap().is_none() {
+        return Err(err("ERR_NOT_CONNECTED", "not signed in"));
+    }
+    app.helper.call("reboot", json!({}), SHORT).await?;
+    applog::write("camera restart requested");
+    end_session(&handle, &app);
+    Ok(())
+}
+
+/// Stops playback and queued downloads and forgets the session.
+fn end_session(handle: &AppHandle, app: &App) {
+    if let Ok(p) = player(app) {
         let _ = p.command(&["stop"]);
     }
     *app.media.lock().unwrap() = Media::None;
     *app.live_paused.lock().unwrap() = false;
     *app.session.lock().unwrap() = None;
+    stop_sound(app);
     {
         let mut list = app.downloads.lock().unwrap();
         for d in list.iter_mut().filter(|d| d.state == "queued") {
@@ -340,9 +463,7 @@ async fn disconnect(handle: AppHandle, app: State<'_, App>) -> Res<()> {
         }
     }
     app.helper.send("cancel");
-    let _ = app.helper.call("disconnect", json!({}), SHORT).await;
-    emit_downloads(&handle);
-    Ok(())
+    emit_downloads(handle);
 }
 
 // ---------------------------------------------------------------------------
@@ -359,6 +480,7 @@ async fn list_recordings(app: State<'_, App>, date: String) -> Res<Vec<Value>> {
     let raw = app.helper.call("list_recordings", json!({ "date": date }), SHORT).await?;
     let dir = config::output_dir();
     let cache = cached_clips(&signed_in_host(&app)?);
+    let (dir_files, cache_files) = (dir_index(&dir), dir_index(&cache));
     let downloads = app.downloads.lock().unwrap().clone();
     Ok(raw
         .as_array()
@@ -368,12 +490,11 @@ async fn list_recordings(app: State<'_, App>, date: String) -> Res<Vec<Value>> {
         .map(|c| {
             let (s, e) = (c["start"].as_i64().unwrap_or(0), c["end"].as_i64().unwrap_or(0));
             let key = clip_key(s, e);
-            let file = existing_file(&dir, s, e);
             let dl = downloads.iter().rev().find(|d| d.key == key);
             json!({
                 "key": key, "start": s, "end": e, "motion": c["motion"], "types": c["types"],
-                "file": file,
-                "cache": existing_file(&cache, s, e),
+                "file": indexed_file(&dir, &dir_files, s, e),
+                "cache": indexed_file(&cache, &cache_files, s, e),
                 "download": dl.map(|d| json!({"state": d.state, "progress": d.progress})),
             })
         })
@@ -454,6 +575,13 @@ fn set_video_rect(window: WebviewWindow, app: State<App>, x: i32, y: i32, w: i32
             let muted = cfg.get("live_stream_muted").and_then(Value::as_bool).unwrap_or(true);
             let _ = p.set("volume", &vol.to_string());
             let _ = p.set("mute", if muted { "yes" } else { "no" });
+            // Pointer moves and double-clicks over the picture never reach the page.
+            let handle = window.app_handle().clone();
+            p.on_input(move |what| {
+                let _ = handle.emit("video_input", what);
+            });
+            let steady = window.app_handle().clone();
+            std::thread::spawn(move || steady_live(steady));
             *app.player.lock().unwrap() = Some(p);
             Ok(())
         }
@@ -473,26 +601,61 @@ fn set_video_visible(app: State<App>, visible: bool) {
     }
 }
 
-/// Live camera feed: show each frame as soon as it arrives. Tapo RTSP timestamps jump
-/// (worst while the camera turns), and waiting for audio sync froze the picture.
-const LIVE_TUNING: &[(&str, &str)] = &[
-    ("untimed", "yes"),
+/// Muted live view (the default): video only, played on its own timestamps from a small
+/// buffer. Measured on a C320WS: the camera's RTP timestamps are clean and frames come
+/// every ~75 ms, but each keyframe (~190 KB) arrives ~180 ms late, every few seconds.
+/// - `allowed_media_types=video`: with audio set up too, ffmpeg re-times both streams
+///   from the camera's sync reports, which stepped the video back ~0.35 s every second.
+///   With one stream it keeps the camera's own timestamps.
+/// - Playback waits for ~0.3 s of video before starting, so a late keyframe is absorbed
+///   instead of showing as a hitch. `steady_live` keeps that buffer from growing.
+const STEADY_TUNING: &[(&str, &str)] = &[
+    ("untimed", "no"),
     ("video-latency-hacks", "yes"),
-    ("framedrop", "vo"),
-    ("cache", "no"),
-    ("demuxer-readahead-secs", "0"),
+    ("video-sync", "desync"),
+    ("aid", "no"),
+    ("framedrop", "no"),
+    ("speed", "1"),
+    ("cache", "yes"),
+    ("cache-pause", "yes"),
+    ("cache-pause-initial", "yes"),
+    ("cache-pause-wait", "0.3"),
+    ("demuxer-lavf-o", "fflags=+nobuffer,allowed_media_types=video"),
+    ("demuxer-lavf-analyzeduration", "0.5"),
+    ("demuxer-lavf-probe-info", "nostreams"),
+    // mpv's minimum; 0 is rejected and left the clip value (512 KB) in place.
+    ("demuxer-lavf-probesize", "32"),
+];
+
+/// Live sound: a second player with no picture plays only the audio stream, on its own
+/// connection, so each stream keeps its clean timestamps (see above) and the picture
+/// stays on the steady setup whether the sound is on or off. Same small buffer.
+/// It connects to the SD stream with its picture set up too (`vid=no` drops the
+/// picture): asked for audio alone, the camera describes it but never sends any.
+const SOUND_TUNING: &[(&str, &str)] = &[
+    ("untimed", "no"),
+    ("speed", "1"),
+    ("cache", "yes"),
+    ("cache-pause", "yes"),
+    ("cache-pause-initial", "yes"),
+    ("cache-pause-wait", "0.3"),
     ("demuxer-lavf-o", "fflags=+nobuffer"),
     ("demuxer-lavf-analyzeduration", "0.5"),
     ("demuxer-lavf-probe-info", "nostreams"),
-    ("demuxer-lavf-probesize", "0"),
+    ("demuxer-lavf-probesize", "32"),
 ];
 
 /// Recorded clips: normal playback with exact audio sync and seeking.
 const CLIP_TUNING: &[(&str, &str)] = &[
     ("untimed", "no"),
     ("video-latency-hacks", "no"),
+    ("video-sync", "audio"),
+    ("aid", "auto"),
     ("framedrop", "vo"),
+    ("speed", "1"),
     ("cache", "auto"),
+    ("cache-pause-initial", "no"),
+    ("cache-pause-wait", "1"),
     ("demuxer-readahead-secs", "1"),
     ("demuxer-lavf-o", ""),
     ("demuxer-lavf-analyzeduration", "0"),
@@ -515,40 +678,361 @@ fn start_live(app: State<App>, quality: String) -> Res<()> {
     load_live(&app, &quality)
 }
 
+fn live_url(app: &App, quality: &str) -> Res<String> {
+    let s = app.session.lock().unwrap();
+    let s = s.as_ref().ok_or_else(|| err("ERR_NOT_CONNECTED", "not signed in"))?;
+    let stream = if quality == "SD" { 2 } else { 1 };
+    Ok(format!("rtsp://{}:{}@{}:554/stream{stream}", enc(&s.username), enc(&s.password), s.host))
+}
+
 fn load_live(app: &App, quality: &str) -> Res<()> {
     let p = player(app)?;
-    let url = {
-        let s = app.session.lock().unwrap();
-        let s = s.as_ref().ok_or_else(|| err("ERR_NOT_CONNECTED", "not signed in"))?;
-        let stream = if quality == "SD" { 2 } else { 1 };
-        format!("rtsp://{}:{}@{}:554/stream{stream}", enc(&s.username), enc(&s.password), s.host)
-    };
+    let url = live_url(app, quality)?;
     let mut patch = Map::new();
     patch.insert("live_stream_quality".into(), json!(quality));
     let _ = config::update(&patch);
     p.clear_log();
     p.set("pause", "no").map_err(|e| err("ERR_PLAYBACK", e))?;
-    tune(&p, LIVE_TUNING);
+    tune(&p, STEADY_TUNING);
     p.command(&["loadfile", &url])
         .map_err(|e| err("ERR_LIVE_REJECTED", e))?;
     *app.media.lock().unwrap() = Media::Live;
+    sync_sound(app, true);
     Ok(())
+}
+
+/// The picture-less player for live sound, made the first time sound is turned on.
+#[derive(Default)]
+struct Sound {
+    player: Option<Arc<Mpv>>,
+    /// Asked to play live sound (and not stopped since).
+    on: bool,
+    /// After a failed connection, wait before trying again.
+    retry_at: Option<std::time::Instant>,
+    /// libmpv could not make a second player; live view stays silent.
+    broken: bool,
+    /// When the current connection was opened, to notice one that never starts playing.
+    started_at: Option<std::time::Instant>,
+    /// The SD stream sent no sound: use the picture's stream from then on.
+    sd_silent: bool,
+}
+
+/// Connected this long and still no sound playing: reconnect instead of staying silent.
+const SOUND_START_LIMIT: Duration = Duration::from_secs(10);
+
+/// Wait between reconnect attempts for live sound, and for a dropped live picture.
+const SOUND_RETRY: Duration = Duration::from_secs(10);
+
+/// Start or stop live sound to match the picture: on while live view plays unmuted.
+/// `restart` reconnects it, used when the picture reconnects.
+fn sync_sound(app: &App, restart: bool) {
+    let Ok(p) = player(app) else { return };
+    let wanted = *app.media.lock().unwrap() == Media::Live
+        && p.get("pause").as_deref() != Some("yes")
+        && p.get("mute").as_deref() != Some("yes");
+    let mut sound = app.sound.lock().unwrap();
+    if !wanted {
+        if sound.on {
+            sound.on = false;
+            if let Some(s) = &sound.player {
+                let _ = s.command(&["stop"]);
+            }
+        }
+        return;
+    }
+    if sound.broken || (sound.on && !restart) {
+        return;
+    }
+    if !restart && sound.retry_at.is_some_and(|t| std::time::Instant::now() < t) {
+        return;
+    }
+    if sound.player.is_none() {
+        match runtime::libmpv().and_then(|dll| Mpv::new_sound(&dll)) {
+            Ok(s) => sound.player = Some(s),
+            Err(e) => {
+                applog::write(&format!("live sound player failed to start: {e}"));
+                sound.broken = true;
+                return;
+            }
+        }
+    }
+    let Some(s) = sound.player.clone() else { return };
+    // SD whatever the picture uses: the same sound with the least picture to throw away.
+    let quality = if sound.sd_silent { config::get_str(&config::load(), "live_stream_quality") } else { "SD".into() };
+    let Ok(url) = live_url(app, &quality) else { return };
+    tune(&s, SOUND_TUNING);
+    let _ = s.set("volume", &p.get("volume").unwrap_or_else(|| "50".into()));
+    s.clear_log();
+    match s.command(&["loadfile", &url]) {
+        Ok(()) => {
+            sound.on = true;
+            sound.retry_at = None;
+            sound.started_at = Some(std::time::Instant::now());
+        }
+        Err(e) => {
+            applog::write(&format!("live sound could not start: {e}"));
+            sound.retry_at = Some(std::time::Instant::now() + SOUND_RETRY);
+        }
+    }
+}
+
+fn stop_sound(app: &App) {
+    let mut sound = app.sound.lock().unwrap();
+    sound.on = false;
+    if let Some(s) = &sound.player {
+        let _ = s.command(&["stop"]);
+    }
+}
+
+/// Seconds of video buffered ahead; muted live view aims for about 0.3-0.5 s.
+const STEADY_HIGH: f64 = 0.6;
+const STEADY_LOW: f64 = 0.4;
+/// More than this behind (after a long Wi-Fi stall or a pause): reconnect at "now".
+const STEADY_RELOAD: f64 = 5.0;
+
+/// Playback speed for the buffered amount: catch up gently when a stall left a backlog
+/// or the camera's clock runs a little fast, back to normal once near the target.
+fn catch_up_speed(ahead: f64, current: f64) -> f64 {
+    if ahead > 2.0 {
+        1.4
+    } else if ahead > 1.0 {
+        1.15
+    } else if ahead > STEADY_HIGH {
+        1.05
+    } else if ahead < STEADY_LOW {
+        1.0
+    } else {
+        current
+    }
+}
+
+/// Seconds buffered ahead, while `p` is playing (not paused or refilling).
+fn buffered(p: &Mpv) -> Option<f64> {
+    if p.get("pause").as_deref() == Some("yes") || p.get("paused-for-cache").as_deref() == Some("yes") {
+        return None;
+    }
+    p.get("demuxer-cache-duration").and_then(|v| v.parse::<f64>().ok())
+}
+
+/// Keeps live sound from drifting behind real time, like the picture below, and
+/// retries it after a dropped connection.
+fn steady_sound(app: &App, speed: &mut f64) {
+    let s = {
+        let mut sound = app.sound.lock().unwrap();
+        let Some(s) = sound.player.clone().filter(|_| sound.on) else {
+            *speed = 1.0;
+            return;
+        };
+        let state = s.last_event.lock().unwrap().clone();
+        // Playing means a sound output is open; none long after connecting means
+        // no audio is arriving (the camera can accept a connection and send nothing).
+        let silent = s.get("current-ao").is_none()
+            && sound.started_at.is_some_and(|t| t.elapsed() >= SOUND_START_LIMIT);
+        if state.state == "error" || state.state == "ended" || silent {
+            let why = if silent {
+                sound.sd_silent = true;
+                "no audio arriving".into()
+            } else {
+                state.error.unwrap_or_else(|| "connection closed".into())
+            };
+            let detail = s.log.lock().unwrap().back().cloned().unwrap_or_default();
+            applog::write(&format!("live sound stopped ({why}) {detail}; trying again in 10 s"));
+            sound.on = false;
+            sound.retry_at = Some(std::time::Instant::now() + SOUND_RETRY);
+            *speed = 1.0;
+            return;
+        }
+        s
+    };
+    let Some(ahead) = buffered(&s) else { return };
+    if ahead > STEADY_RELOAD {
+        applog::write(&format!("live sound was {ahead:.1} s behind; reconnecting"));
+        sync_sound(app, true);
+        *speed = 1.0;
+        return;
+    }
+    let next = catch_up_speed(ahead, *speed);
+    if next != *speed {
+        *speed = next;
+        let _ = s.set("speed", &next.to_string());
+    }
+}
+
+/// Live sound's buffer for the once-a-minute log line.
+fn sound_note(app: &App, speed: f64) -> String {
+    let sound = app.sound.lock().unwrap();
+    match sound.player.as_ref().filter(|_| sound.on) {
+        Some(s) => {
+            let g = |k: &str| s.get(k).unwrap_or_else(|| "-".into());
+            format!(
+                "; sound buffer {} s, speed {speed}, codec {}, at {} s, waiting {}, idle {}, output {}, volume {}, mute {}",
+                g("demuxer-cache-duration"),
+                g("audio-codec-name"),
+                g("time-pos"),
+                g("paused-for-cache"),
+                g("core-idle"),
+                g("current-ao"),
+                g("volume"),
+                g("mute"),
+            )
+        }
+        None => String::new(),
+    }
+}
+
+/// Keeps live view from drifting behind real time, and its sound in step with it.
+fn steady_live(handle: AppHandle) {
+    let mut speed = 1.0;
+    let mut sound_speed = 1.0;
+    // First note after 15 s, then every minute.
+    let mut last_note = std::time::Instant::now() - Duration::from_secs(45);
+    let mut worst: f64 = 0.0;
+    let mut last_reopen: Option<std::time::Instant> = None;
+    loop {
+        std::thread::sleep(Duration::from_millis(500));
+        let app = handle.state::<App>();
+        let Ok(p) = player(&app) else { continue };
+        sync_sound(&app, false);
+        steady_sound(&app, &mut sound_speed);
+        let live = *app.media.lock().unwrap() == Media::Live;
+        // keep-open holds a dropped stream on its last frame, paused, with no error
+        // shown: reconnect (at most every 10 s, so a camera that is gone shows its error).
+        if live && p.get("eof-reached").as_deref() == Some("yes") {
+            if last_reopen.is_none_or(|t| t.elapsed() >= SOUND_RETRY) {
+                last_reopen = Some(std::time::Instant::now());
+                applog::write("live view connection closed; reconnecting");
+                let quality = config::get_str(&config::load(), "live_stream_quality");
+                if let Err(e) = load_live(&app, &quality) {
+                    applog::write(&format!("could not reconnect live view: {} {}", e.code, e.message));
+                }
+                speed = 1.0;
+            }
+            continue;
+        }
+        let Some(ahead) = buffered(&p).filter(|_| live) else {
+            if speed != 1.0 && live {
+                speed = 1.0;
+                let _ = p.set("speed", "1");
+            }
+            continue;
+        };
+        if ahead > STEADY_RELOAD {
+            applog::write(&format!("live view was {ahead:.1} s behind; reconnecting"));
+            let quality = config::get_str(&config::load(), "live_stream_quality");
+            if let Err(e) = load_live(&app, &quality) {
+                applog::write(&format!("could not reconnect live view: {} {}", e.code, e.message));
+            }
+            speed = 1.0;
+            continue;
+        }
+        worst = worst.max(ahead);
+        let next = catch_up_speed(ahead, speed);
+        if next != speed {
+            speed = next;
+            let _ = p.set("speed", &speed.to_string());
+        }
+        if last_note.elapsed() >= Duration::from_secs(60) {
+            applog::write(&format!(
+                "live buffer {ahead:.2} s (most in the last minute {worst:.2} s), speed {speed}{}",
+                sound_note(&app, sound_speed)
+            ));
+            last_note = std::time::Instant::now();
+            worst = 0.0;
+        }
+    }
+}
+
+/// MPEG-TS stream types the player can decode as audio.
+const TS_AUDIO_OK: &[u8] = &[0x03, 0x04, 0x0F, 0x11, 0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x86, 0x87, 0x8A];
+/// Tapo recordings carry G.711 under these private types (0x91 seen: 16 kHz mu-law).
+const TS_AUDIO_TAPO: &[u8] = &[0x90, 0x91];
+
+/// False when a recording's only audio is the camera's G.711, which ffmpeg cannot
+/// decode in MPEG-TS. Anything unexpected (not TS, no table found yet) counts as playable.
+fn ts_audio_playable(path: &Path) -> bool {
+    use std::io::Read;
+    let mut head = Vec::new();
+    let Ok(f) = std::fs::File::open(path) else { return true };
+    if f.take(256 * 1024).read_to_end(&mut head).is_err() {
+        return true;
+    }
+    match ts_stream_types(&head) {
+        Some(types) => {
+            let tapo = types.iter().any(|t| TS_AUDIO_TAPO.contains(t));
+            !tapo || types.iter().any(|t| TS_AUDIO_OK.contains(t))
+        }
+        None => true,
+    }
+}
+
+/// Stream types listed in the first program map table of an MPEG-TS start.
+fn ts_stream_types(data: &[u8]) -> Option<Vec<u8>> {
+    let mut pmt_pid = None;
+    for p in data.as_chunks::<188>().0 {
+        if p[0] != 0x47 || p[1] & 0x40 == 0 {
+            continue;
+        }
+        let pid = u16::from(p[1] & 0x1F) << 8 | u16::from(p[2]);
+        let afc = (p[3] >> 4) & 3;
+        if afc & 1 == 0 {
+            continue;
+        }
+        let mut i = 4;
+        if afc & 2 != 0 {
+            i += 1 + usize::from(p[4]);
+        }
+        // Skip the pointer field to the section.
+        let s = p.get(i + 1 + usize::from(*p.get(i)?)..)?;
+        if pid == 0 && pmt_pid.is_none() && s.len() >= 12 && s[0] == 0 {
+            pmt_pid = Some(u16::from(s[10] & 0x1F) << 8 | u16::from(s[11]));
+        } else if Some(pid) == pmt_pid && s.len() >= 12 && s[0] == 2 {
+            let end = (3 + (usize::from(s[1] & 0x0F) << 8 | usize::from(s[2]))).saturating_sub(4).min(s.len());
+            let mut j = 12 + (usize::from(s[10] & 0x0F) << 8 | usize::from(s[11]));
+            let mut types = Vec::new();
+            while j + 5 <= end {
+                types.push(s[j]);
+                j += 5 + (usize::from(s[j + 3] & 0x0F) << 8 | usize::from(s[j + 4]));
+            }
+            return Some(types);
+        }
+    }
+    None
 }
 
 /// `growing`: still downloading; mpv keeps reading as it grows.
 #[tauri::command]
-fn play_file(app: State<App>, path: String, growing: Option<bool>) -> Res<()> {
-    if !Path::new(&path).exists() {
+async fn play_file(app: State<'_, App>, path: String, growing: Option<bool>) -> Res<()> {
+    let mut file = current_file(&path);
+    if !file.exists() {
         return Err(err("ERR_FILE_MISSING", path));
     }
+    // A recording from before sound conversion: convert it now (well under a second).
+    let mut old = None;
+    if growing != Some(true) {
+        let ts = file.clone();
+        if let Ok(Some(mkv)) = tauri::async_runtime::spawn_blocking(move || convert_clip(&ts)).await {
+            old = Some(std::mem::replace(&mut file, mkv));
+        }
+    }
+    let path = file.to_string_lossy().to_string();
     let p = player(&app)?;
     p.clear_log();
     p.set("pause", "no").map_err(|e| err("ERR_PLAYBACK", e))?;
     tune(&p, CLIP_TUNING);
+    if !ts_audio_playable(Path::new(&path)) {
+        // ffmpeg reads the camera's G.711 as MP3 (its PES id says MPEG audio), every
+        // packet fails, and a clip still downloading froze on its first frame waiting
+        // for audio. Play the picture alone.
+        let _ = p.set("aid", "no");
+    }
     let url = if growing == Some(true) { format!("appending://{path}") } else { path.clone() };
     p.command(&["loadfile", &url]).map_err(|e| err("ERR_PLAYBACK_OPEN", e))?;
     *app.live_paused.lock().unwrap() = false;
     *app.media.lock().unwrap() = Media::Clip(path);
+    stop_sound(&app);
+    if let Some(old) = old {
+        remove_soon(old);
+    }
     Ok(())
 }
 
@@ -560,6 +1044,7 @@ fn player_control(handle: AppHandle, app: State<App>, action: String, value: Opt
             let was = std::mem::replace(&mut *app.media.lock().unwrap(), Media::None);
             *app.live_paused.lock().unwrap() = false;
             let r = p.command(&["stop"]);
+            stop_sound(&app);
             // Stopping a clip that is still loading for watching cancels its download.
             if let Media::Clip(path) = was {
                 cancel_view(&app, &path);
@@ -567,13 +1052,20 @@ fn player_control(handle: AppHandle, app: State<App>, action: String, value: Opt
             }
             r
         }
-        "pause" => p.command(&["cycle", "pause"]),
+        "pause" => {
+            let r = p.command(&["cycle", "pause"]);
+            sync_sound(&app, false);
+            r
+        }
         "seek" => p.command(&["seek", value.as_deref().unwrap_or("10"), "relative"]),
         "seek_to" => p.command(&["seek", value.as_deref().unwrap_or("0"), "absolute"]),
         "mute" => {
             let r = p.command(&["cycle", "mute"]);
+            let muted = p.get("mute").as_deref() == Some("yes");
+            // Live sound has its own player: start or stop it, the picture plays on.
+            sync_sound(&app, false);
             let mut patch = Map::new();
-            patch.insert("live_stream_muted".into(), json!(p.get("mute").as_deref() == Some("yes")));
+            patch.insert("live_stream_muted".into(), json!(muted));
             let _ = config::update(&patch);
             r
         }
@@ -582,8 +1074,14 @@ fn player_control(handle: AppHandle, app: State<App>, action: String, value: Opt
             let mut patch = Map::new();
             patch.insert("live_stream_volume".into(), json!(v));
             let _ = config::update(&patch);
+            if let Some(s) = &app.sound.lock().unwrap().player {
+                let _ = s.set("volume", &v.to_string());
+            }
             p.set("volume", &v.to_string())
         }
+        // Full screen: mpv hides the pointer over the picture after the same idle time
+        // as the page hides the controls.
+        "fullscreen" => p.set("cursor-autohide", if value.as_deref() == Some("on") { "2500" } else { "no" }),
         other => return Err(err("ERR_INPUT", format!("unknown action {other}"))),
     };
     r.map_err(|e| err("ERR_PLAYBACK", e))
@@ -606,8 +1104,8 @@ fn take_screenshot(app: State<App>) -> Res<String> {
 
 /// Open a downloaded recording in the PC's default video app.
 #[tauri::command]
-fn open_external(path: String) -> Res<()> {
-    open_path(path)
+async fn open_external(path: String) -> Res<()> {
+    open_path(path).await
 }
 
 /// Map libmpv/ffmpeg wording to an error code the UI explains.
@@ -843,7 +1341,24 @@ async fn download_worker(handle: AppHandle) {
 
         let result = fetch(&handle, &job).await;
         let failed = result.is_err();
-        finish_job(&mut handle.state::<App>().downloads.lock().unwrap(), &job, &result);
+        // Where it ended up: a save copied from the cache keeps the cached file's type.
+        let mut path = result.as_ref().ok().and_then(|v| v["path"].as_str()).map(String::from).unwrap_or(job.path.clone());
+        if !failed {
+            let ts = PathBuf::from(&path);
+            if let Ok(Some(mkv)) = tauri::async_runtime::spawn_blocking(move || convert_clip(&ts)).await {
+                switch_playback(&handle.state::<App>(), &path, &mkv);
+                remove_soon(PathBuf::from(&path));
+                path = mkv.to_string_lossy().to_string();
+            }
+        }
+        {
+            let app = handle.state::<App>();
+            let mut list = app.downloads.lock().unwrap();
+            finish_job(&mut list, &job, &result);
+            if let Some(d) = list.iter_mut().find(|d| d.key == job.key && d.kind == job.kind && d.state == "done") {
+                d.path = path;
+            }
+        }
         if failed {
             discard_partial(&handle, &job.path);
         } else if job.kind == "view" {
@@ -858,11 +1373,11 @@ async fn fetch(handle: &AppHandle, job: &Download) -> Res<Value> {
     let app = handle.state::<App>();
     if job.kind == "save" {
         if let Some(cached) = signed_in_host(&app).ok().and_then(|h| existing_file(&cached_clips(&h), job.start, job.end)) {
-            let dest = job.path.clone();
-            return tauri::async_runtime::spawn_blocking(move || std::fs::copy(cached, &dest))
+            let dest = Path::new(&job.path).with_extension(cached.extension().unwrap_or_default());
+            return tauri::async_runtime::spawn_blocking(move || std::fs::copy(cached, &dest).map(|bytes| (bytes, dest)))
                 .await
                 .map_err(|e| err("ERR_DOWNLOAD_FAILED", e.to_string()))?
-                .map(|bytes| json!({ "bytes": bytes }))
+                .map(|(bytes, dest)| json!({ "bytes": bytes, "path": dest }))
                 .map_err(|e| err("ERR_STORAGE_PERM", e.to_string()));
         }
     }
@@ -881,6 +1396,7 @@ fn pause_live(handle: &AppHandle) {
         }
         *media = Media::None;
         *app.live_paused.lock().unwrap() = true;
+        stop_sound(&app);
     }
 }
 
@@ -940,20 +1456,41 @@ fn on_helper_event(handle: &AppHandle, ev: Value) {
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-fn open_path(path: String) -> Res<()> {
-    if !Path::new(&path).exists() {
+async fn open_path(path: String) -> Res<()> {
+    let mut file = current_file(&path);
+    if !file.exists() {
         return Err(err("ERR_FILE_MISSING", path));
     }
-    shell_open(&path, None);
+    // Recordings only: downloads and the watch cache. Never a program.
+    if !inside(&file, &[config::output_dir(), runtime::cache_dir()]) {
+        applog::write("open refused: not a TapFeed recording");
+        return Err(err("ERR_INPUT", "not a TapFeed recording"));
+    }
+    // Other players cannot play the camera's sound either: convert first.
+    let ts = file.clone();
+    if let Ok(Some(mkv)) = tauri::async_runtime::spawn_blocking(move || convert_clip(&ts)).await {
+        // The in-app player may still be showing the .ts: it goes once it is let go.
+        remove_soon(std::mem::replace(&mut file, mkv));
+    }
+    shell_open(&file.to_string_lossy(), None);
     Ok(())
 }
 
 #[tauri::command]
 fn reveal_path(path: String) {
+    let path = current_file(&path).to_string_lossy().to_string();
+    let downloads = config::output_dir();
+    if Path::new(&path) == downloads {
+        let _ = std::fs::create_dir_all(&downloads);
+    }
+    // Downloads, or the app's own data (logs, settings, cache).
+    if !inside(Path::new(&path), &[downloads, runtime::data_dir()]) {
+        applog::write("show in folder refused: outside TapFeed folders");
+        return;
+    }
     if Path::new(&path).is_file() {
         shell_open("explorer.exe", Some(&format!("/select,\"{path}\"")));
     } else {
-        let _ = std::fs::create_dir_all(&path);
         shell_open(&path, None);
     }
 }
@@ -963,21 +1500,43 @@ fn output_dir() -> String {
     config::output_dir().to_string_lossy().to_string()
 }
 
+/// Pages the app may open: exact host, then a path that is the prefix or below it.
+const LINKS: &[(&str, &str)] = &[
+    ("github.com", "/zaifears/tapo-viewer"),
+    ("github.com", "/zaifears/TapFeed"),
+    ("github.com", "/zaifears/tapfeed"),
+    ("github.com", "/JurajNyiri/pytapo"),
+    ("mpv.io", ""),
+    ("www.videolan.org", "/vlc"),
+    ("shahoriar.bd", "/thanks"),
+];
+
+/// `https://mpv.io.evil.example` or `github.com/zaifears/TapFeedX` must not pass.
+fn link_allowed(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("https://") else { return false };
+    let split = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (host, path) = rest.split_at(split);
+    if url.chars().any(|c| c.is_whitespace() || c.is_control() || c == '"') {
+        return false;
+    }
+    LINKS.iter().any(|(h, prefix)| {
+        host.eq_ignore_ascii_case(h)
+            && path.strip_prefix(prefix).is_some_and(|after| {
+                after.is_empty() || after.starts_with(['/', '?', '#'])
+            })
+    })
+}
+
+/// True when `path` is inside one of `roots` (both resolved, so `..` and links cannot escape).
+fn inside(path: &Path, roots: &[PathBuf]) -> bool {
+    let Ok(p) = std::fs::canonicalize(path) else { return false };
+    roots.iter().filter_map(|r| std::fs::canonicalize(r).ok()).any(|r| p.starts_with(r))
+}
+
 /// Only the project's own pages open from the app.
 #[tauri::command]
 fn open_link(url: String) -> Res<()> {
-    let ok = [
-        "https://github.com/zaifears/tapo-viewer",
-        "https://github.com/zaifears/TapFeed",
-        "https://github.com/zaifears/tapfeed",
-        "https://github.com/JurajNyiri/pytapo",
-        "https://mpv.io",
-        "https://www.videolan.org/vlc",
-        "https://shahoriar.bd/thanks",
-    ]
-        .iter()
-        .any(|p| url.starts_with(p));
-    if !ok {
+    if !link_allowed(&url) {
         return Err(err("ERR_INPUT", "link not allowed"));
     }
     shell_open(&url, None);
@@ -1036,6 +1595,13 @@ fn log_line(line: String) {
 // ---------------------------------------------------------------------------
 
 fn main() {
+    // A crash leaves its reason in app.log (Problems page), not just a vanished window.
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current();
+        applog::write(&format!("crash in thread {}: {info}", thread.name().unwrap_or("?")));
+        default_hook(info);
+    }));
     // Before anything reads settings: bring them over from the old name once.
     let migration = runtime::migrate_from_tapo_viewer();
     tauri::Builder::default()
@@ -1069,6 +1635,7 @@ fn main() {
                 host_hwnd: Mutex::new(None),
                 media: Mutex::new(Media::None),
                 live_paused: Mutex::new(false),
+                sound: Mutex::new(Sound::default()),
                 downloads: Mutex::new(Vec::new()),
                 wake: tokio::sync::Notify::new(),
             });
@@ -1092,7 +1659,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info, settings_get, settings_set, set_output_dir, saved_login, connect, disconnect,
-            recording_dates, list_recordings, clip_thumbnails, view_clip, cache_size, clear_cache, set_video_rect, set_video_visible, start_live,
+            reboot_camera, recording_dates, list_recordings, clip_thumbnails, view_clip, cache_size, clear_cache, set_video_rect, set_video_visible, start_live,
             play_file, player_control, player_status, queue_download, cancel_download, downloads,
             clear_finished_downloads, open_path, reveal_path, output_dir, open_link, check_update,
             user_locales, open_locales_folder, log_line, test_camera, take_screenshot, open_external,
@@ -1111,7 +1678,7 @@ fn main() {
 mod queue_tests {
     use super::*;
 
-    fn run(list: &mut Vec<Download>, result: Res<Value>) -> Download {
+    fn run(list: &mut [Download], result: Res<Value>) -> Download {
         let job = take_next(list).expect("a queued job");
         finish_job(list, &job, &result);
         job
@@ -1121,7 +1688,125 @@ mod queue_tests {
         (d.state.clone(), d.progress)
     }
 
+    /// PAT + PMT the way a Tapo recording starts: H.264 plus `audio_type` audio.
+    fn ts_start(audio_type: u8) -> Vec<u8> {
+        let pad = |mut v: Vec<u8>| {
+            v.resize(188, 0xFF);
+            v
+        };
+        let pat = pad(vec![0x47, 0x40, 0x00, 0x10, 0, 0x00, 0xB0, 13, 0, 1, 0xC1, 0, 0, 0, 1, 0xE1, 0x00, 1, 2, 3, 4]);
+        let mut pmt = vec![0x47, 0x41, 0x00, 0x10, 0, 0x02, 0xB0, 23, 0, 1, 0xC1, 0, 0, 0xE0, 0x44, 0xF0, 0];
+        pmt.extend([0x1B, 0xE0, 0x44, 0xF0, 0, audio_type, 0xE0, 0x45, 0xF0, 0, 1, 2, 3, 4]);
+        let video = pad(vec![0x47, 0x00, 0x44, 0x10]);
+        [video, pat, pad(pmt)].concat()
+    }
+
+    #[test]
+    fn camera_g711_audio_is_left_out() {
+        assert_eq!(ts_stream_types(&ts_start(0x91)), Some(vec![0x1B, 0x91]));
+        let dir = std::env::temp_dir().join(format!("tapfeed-ts-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let check = |audio: u8| {
+            let f = dir.join(format!("{audio:02x}.ts"));
+            std::fs::write(&f, ts_start(audio)).unwrap();
+            ts_audio_playable(&f)
+        };
+        assert!(!check(0x91), "Tapo mu-law");
+        assert!(!check(0x90), "Tapo A-law");
+        assert!(check(0x0F), "AAC plays");
+        // Not a recording, or the tables have not arrived yet: let the player decide.
+        std::fs::write(dir.join("empty.ts"), b"").unwrap();
+        assert!(ts_audio_playable(&dir.join("empty.ts")));
+        assert!(ts_audio_playable(&dir.join("missing.ts")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `TAPFEED_CLIP=<a downloaded .ts> cargo test -- --ignored real_clip`
+    #[test]
+    #[ignore]
+    fn real_clip_audio() {
+        let path = std::env::var("TAPFEED_CLIP").expect("set TAPFEED_CLIP");
+        let head = std::fs::read(&path).unwrap();
+        println!("stream types {:x?}", ts_stream_types(&head[..head.len().min(256 * 1024)]));
+        println!("audio playable: {}", ts_audio_playable(Path::new(&path)));
+    }
+
+    /// The clip list's one-listing lookup finds exactly what `existing_file` finds.
+    #[test]
+    fn indexed_lookup_matches_file_checks() {
+        let dir = std::env::temp_dir().join(format!("tapfeed-index-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let big = vec![0u8; 2048];
+        let name = |s: i64, x: &str| dir.join(format!("{}.{x}", clip_base(s, s + 60)));
+        std::fs::write(name(1000, "ts"), &big).unwrap(); // finished
+        std::fs::write(name(2000, "ts"), &big).unwrap(); // still downloading
+        std::fs::write(name(2000, "ts.part"), b"").unwrap();
+        std::fs::write(name(3000, "ts"), b"tiny").unwrap(); // empty download
+        std::fs::write(name(4000, "mp4"), &big).unwrap(); // from the Python app
+        let index = dir_index(&dir);
+        for s in [1000, 2000, 3000, 4000, 5000] {
+            assert_eq!(indexed_file(&dir, &index, s, s + 60), existing_file(&dir, s, s + 60), "clip {s}");
+        }
+        assert!(indexed_file(&dir, &index, 1000, 1060).is_some());
+        assert!(indexed_file(&dir, &index, 4000, 4060).is_some());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn live_buffer_catches_up_without_hunting() {
+        // Near the target: keep whatever speed is running (no flapping each check).
+        assert_eq!(catch_up_speed(0.5, 1.0), 1.0);
+        assert_eq!(catch_up_speed(0.5, 1.05), 1.05);
+        // Backlog: faster the further behind.
+        assert_eq!(catch_up_speed(0.8, 1.0), 1.05);
+        assert_eq!(catch_up_speed(1.5, 1.0), 1.15);
+        assert_eq!(catch_up_speed(3.0, 1.0), 1.4);
+        // Caught up: back to normal speed.
+        assert_eq!(catch_up_speed(0.3, 1.4), 1.0);
+    }
+
     /// 18 Nov: watch A, download A (copied from the cache), then download B.
+    #[test]
+    fn only_the_listed_pages_open() {
+        for ok in [
+            "https://github.com/zaifears/TapFeed",
+            "https://github.com/zaifears/TapFeed/releases/tag/v2.2.0",
+            "https://mpv.io",
+            "https://mpv.io/installation/",
+            "https://www.videolan.org/vlc/",
+            "https://shahoriar.bd/thanks?from=app",
+        ] {
+            assert!(link_allowed(ok), "{ok}");
+        }
+        for bad in [
+            "https://mpv.io.evil.example",
+            "https://mpv.io@evil.example",
+            "https://github.com/zaifears/TapFeedEvil",
+            "https://github.com/evil",
+            "http://github.com/zaifears/TapFeed",
+            "https://github.com.evil.example/zaifears/TapFeed",
+            "https://github.com/zaifears/TapFeed\" calc",
+            "file:///C:/Windows/System32/calc.exe",
+        ] {
+            assert!(!link_allowed(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn paths_outside_the_roots_are_refused() {
+        let root = std::env::temp_dir().join("tapfeed-inside-test");
+        let sub = root.join("clips");
+        std::fs::create_dir_all(&sub).unwrap();
+        let file = sub.join("a.ts");
+        std::fs::write(&file, b"x").unwrap();
+        let roots = [sub.clone()];
+        assert!(inside(&file, &roots));
+        assert!(!inside(&sub.join("..").join("clips").join("..").join("other.ts"), &roots));
+        assert!(!inside(&root, &roots));
+        assert!(!inside(Path::new(r"C:\Windows\System32\calc.exe"), &roots));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     #[test]
     fn saving_a_watched_clip_finishes_the_save() {
         let mut list = Vec::new();

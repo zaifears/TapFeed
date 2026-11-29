@@ -292,6 +292,8 @@ input[type="range"]:disabled { opacity: 0.55; cursor: not-allowed; }
 .controls {
   display: flex;
   align-items: center;
+  /* A narrow window with talk and pan/tilt shown: a second row, never off the edge. */
+  flex-wrap: wrap;
   gap: var(--space-xs);
   min-width: 0;
   border: var(--rule-bar) solid var(--color-rule);
@@ -533,6 +535,39 @@ details.tech pre {
 .toast--error { border-left-color: var(--color-error); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
+/* ---------- calendar and recordings hidden (bigger picture, not full screen) ---------- */
+.side-toggle-arrow { transition: transform var(--dur-short) var(--ease-out); transform-origin: 8.25px 10px; }
+body.side-collapsed .side-toggle-arrow { transform: scaleX(-1); }
+body.side-collapsed .view--camera { grid-template-columns: minmax(0, 1fr); }
+body.side-collapsed .side { display: none; }
+
+/* ---------- small windows: the picture alone, or the recordings in its place ---------- */
+@media (max-width: 54rem) {
+  .view--camera { --cam-pad: var(--space-sm); grid-template-columns: minmax(0, 1fr); }
+  .side { display: none; }
+  .stage-head { flex-wrap: nowrap; gap: var(--space-xs); }
+  .stage-head h1 { flex: 1 1 auto; }
+  .preset-select { min-width: 0; max-width: 10rem; }
+  .side-toggle-arrow { transform: scaleX(-1); }
+  /* The toggle shows the recordings instead: keep the head (and its toggle), drop the rest. */
+  body.narrow-list .view--camera { grid-template-rows: auto minmax(0, 1fr); }
+  body.narrow-list .stage > :not(.stage-head) { display: none; }
+  body.narrow-list .side { display: grid; }
+  body.narrow-list .side-toggle-arrow { transform: none; }
+}
+@media (max-width: 40rem) {
+  .topbar { gap: var(--space-sm); padding-inline: var(--space-sm); }
+  .wordmark > span { display: none; }
+  .tabs { overflow-x: auto; scrollbar-width: none; }
+  .tab { padding-inline: var(--space-xs); white-space: nowrap; }
+  .stage-head h1 { display: none; }
+  .volume { width: 4rem; }
+}
+@media (max-height: 32rem) {
+  .view--camera { --cam-pad: var(--space-xs); }
+  .stage { gap: var(--space-2xs); }
+}
+
 /* ---------- full screen ---------- */
 body.is-fullscreen { grid-template-rows: minmax(0, 1fr); }
 body.is-fullscreen .topbar, body.is-fullscreen .side, body.is-fullscreen .stage-head, body.is-fullscreen .clip-tip { display: none; }
@@ -540,6 +575,7 @@ body.is-fullscreen .view--camera { --cam-pad: 0px; grid-template-columns: minmax
 body.is-fullscreen .stage { gap: 0px; }
 body.is-fullscreen .video { border: 0; }
 body.is-fullscreen .controls { border-width: 0; }
+body.is-fullscreen.controls-hidden .controls { display: none; }
 
 /* ---------- smaller windows ---------- */
 @media (max-width: 70rem) {

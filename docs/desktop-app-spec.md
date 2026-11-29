@@ -31,8 +31,10 @@ Clip list for the selected day: start–end time, length, motion/continuous, sta
 downloaded downloads it first, then plays it.
 
 **Downloads.** One at a time (the camera allows one stream). Queue, progress, cancel, open
-folder, play. Output is the camera's `.ts` as-is, named `tapo_YYYYMMDD_HHMMSS_HHMMSS.ts`;
-existing `.ts`/`.mp4` with that name count as downloaded.
+folder, play. The camera's `.ts` arrives as-is (`tapo_YYYYMMDD_HHMMSS_HHMMSS.ts`), then Rust
+rewrites it as `.mkv` with the picture untouched and the G.711 sound as 16-bit PCM, which
+players can decode (`desktop/src/remux.rs`; no ffmpeg). Older `.ts` downloads convert when
+first played or opened. Existing `.mkv`/`.ts`/`.mp4` with that name count as downloaded.
 
 **Diagnostics.** Separate page. Each problem: when, a plain title, one-sentence explanation,
 what to do. "Technical details" folds out; "Copy details" copies them (passwords never included).

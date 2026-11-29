@@ -1,6 +1,6 @@
 name: VirusTotal scan
 
-# Scans TapFeed.exe from a GitHub release with VirusTotal, then records the
+# Scans the TapFeed exe from a GitHub release with VirusTotal, then records the
 # result: the README badge, a row in docs/SECURITY-SCAN.md, and a line in the
 # release notes. Needs the repository secret VIRUSTOTAL_API_KEY.
 #
@@ -32,7 +32,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check out main
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: main
 
@@ -46,11 +46,13 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Scanning release $tag"
 
-      - name: Download TapFeed.exe
+      - name: Download the exe
         run: |
           gh release download "${{ steps.release.outputs.tag }}" \
-            --repo "$GITHUB_REPOSITORY" --pattern TapFeed.exe --dir "$RUNNER_TEMP/release"
+            --repo "$GITHUB_REPOSITORY" --pattern 'TapFeed*.exe' --dir "$RUNNER_TEMP/release"
           ls -l "$RUNNER_TEMP/release"
+          # TapFeed-<version>.exe from 2.3.0 on, TapFeed.exe before.
+          echo "EXE=$(cd "$RUNNER_TEMP/release" && ls TapFeed*.exe | head -n1)" >> "$GITHUB_ENV"
 
       - name: Scan with VirusTotal
         id: virustotal
@@ -60,7 +62,7 @@ jobs:
           chmod +x .github/scripts/virustotal-scan.sh
           # The release is already public; a high count must still be recorded
           # honestly rather than hidden by a failed job.
-          .github/scripts/virustotal-scan.sh "$RUNNER_TEMP/release/TapFeed.exe" || echo "::warning::VirusTotal reported detections over the threshold"
+          .github/scripts/virustotal-scan.sh "$RUNNER_TEMP/release/$EXE" || echo "::warning::VirusTotal reported detections over the threshold"
 
       - name: Record the result
         if: steps.virustotal.outputs.status == 'completed'
@@ -78,7 +80,7 @@ jobs:
             "$FLAGGED" "$TOTAL" "$colour" > .github/badges/virustotal.json
 
           ref="https://github.com/${GITHUB_REPOSITORY}/releases/tag/$VERSION"
-          row="| [\`$VERSION\`]($ref) | \`TapFeed.exe\` | $FLAGGED / $TOTAL | [report]($PERMALINK) | \`$SHA256\` |"
+          row="| [\`$VERSION\`]($ref) | \`$EXE\` | $FLAGGED / $TOTAL | [report]($PERMALINK) | \`$SHA256\` |"
           # Newest first, under the table's separator line; replace an earlier
           # row for the same file so a re-scan does not duplicate it.
           grep -v "$SHA256" docs/SECURITY-SCAN.md > docs/SECURITY-SCAN.md.tmp || true

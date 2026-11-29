@@ -1,8 +1,8 @@
 // Downsamples microphone input to 8 kHz mono and encodes ITU-T G.711 A-law (PCMA)
-// in 20 ms (160-byte) chunks for pytapo's Talk backchannel.
+// in 40 ms (320-byte) chunks, the frame size go2rtc and pytapo use for the camera speaker.
 
 const TARGET_RATE = 8000;
-const CHUNK_SIZE = 160;
+const CHUNK_SIZE = 320;
 
 function encodeAlaw(sample) {
   let sign = 0;

@@ -120,6 +120,9 @@
         <label class="visually-hidden" for="presetSelect" data-i18n="ptz.presets">Saved positions</label>
         <select id="presetSelect" class="preset-select" hidden></select>
         <button type="button" class="btn btn--outline" id="btnBackLive" hidden data-i18n="camera.backToLive">Back to live</button>
+        <button type="button" class="icon-btn side-toggle" id="btnSide" aria-controls="side" aria-expanded="true" data-i18n-attr="aria-label:camera.hideSide;title:camera.hideSide">
+          <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12.5 3.5v13" stroke="currentColor" stroke-width="1.6"/><path class="side-toggle-arrow" d="M7 7.5l2.5 2.5L7 12.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </button>
       </div>
       <p class="clip-tip" id="clipTip" hidden>
         <span data-i18n="camera.externalTip">For the smoothest playback with sound, open this recording in VLC or another video player.</span>
@@ -187,7 +190,7 @@
       </div>
     </div>
 
-    <div class="side">
+    <div class="side" id="side">
       <section class="calendar" aria-labelledby="calTitle">
         <div class="panel-head">
           <h2 id="calTitle"><span data-i18n="calendar.title">Recordings</span></h2>
@@ -305,6 +308,14 @@
         <div class="row">
           <p id="cacheSize" class="num" role="status"></p>
           <button type="button" class="btn btn--outline" id="btnClearCache" data-i18n="settings.clearCache">Clear cache</button>
+        </div>
+      </section>
+
+      <section class="setting" aria-labelledby="sCam" data-auth="in" hidden>
+        <h2 id="sCam" data-i18n="settings.camera">Camera</h2>
+        <p class="hint" data-i18n="settings.restartHint">Turns the camera off and on, like unplugging it. Useful when it stops recording or stops answering. It is offline for about a minute and you sign in again afterwards.</p>
+        <div class="row">
+          <button type="button" class="btn btn--outline" id="btnRestartCamera" data-i18n="settings.restart">Restart camera</button>
         </div>
       </section>
 

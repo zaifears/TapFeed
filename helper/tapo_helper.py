@@ -18,6 +18,7 @@ import asyncio
 import base64
 import datetime
 import json
+import logging
 import os
 import sys
 import threading
@@ -37,6 +38,15 @@ for stream in (sys.stdin, _PROTOCOL_OUT, sys.stderr):
 from pytapo import Tapo  # noqa: E402
 from pytapo.media_stream._utils import StreamType  # noqa: E402
 from pytapo.media_stream.talk import Talk  # noqa: E402
+
+# pytapo logs speaker setup and failures (how long it took, which step stopped) at
+# debug level: send those to stderr, which the app writes to its log.
+_talk_log = logging.getLogger("pytapo.media_stream.talk")
+_talk_log_handler = logging.StreamHandler(sys.stderr)
+_talk_log_handler.setFormatter(logging.Formatter("two-way audio: %(message)s"))
+_talk_log.addHandler(_talk_log_handler)
+_talk_log.setLevel(logging.DEBUG)
+_talk_log.propagate = False
 from pytapo.version import PYTAPO_VERSION  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -94,6 +104,9 @@ THUMB_TIMEOUT = 2.5
 FRESH_SECONDS = 60
 STALL_SECONDS = 120
 BUSY_CODES = (-52405, -52407, -52417, -52435)
+# Two-way audio frame (40 ms of 8 kHz A-law) and the wait after the last one.
+TALK_FRAME = 320
+TALK_DRAIN_SECONDS = 1.0
 
 
 def _stream_request(tapo: Tapo, method: str, start: int, end: int) -> Dict[str, Any]:
@@ -177,6 +190,8 @@ class Session:
         self._talk_thread: Optional[threading.Thread] = None
         self._talk_loop_ref: Optional[asyncio.AbstractEventLoop] = None
         self._talk_queue: Optional[asyncio.Queue] = None
+        # Set by a normal stop: let the camera play what it has queued before closing.
+        self._talk_drain = False
         # Cancel flag of the download the reader started last. Each download
         # gets its own, so starting one can never wipe a cancel meant for it.
         self.cancel = threading.Event()
@@ -300,7 +315,8 @@ class Session:
     def thumbnails(self, req: Dict[str, Any]) -> Dict[str, Optional[str]]:
         """Data URLs of the camera's detection images, cached as <dir>/<start>.jpg.
         Emits each image via a 'thumbnail' event as soon as it is ready so the UI
-        never waits for an entire batch."""
+        never waits for an entire batch; the reply carries them all too (the page
+        shows them from it). A missing key means "ask again later"."""
         tapo = self._need()
         folder = str(req["dir"])
         os.makedirs(folder, exist_ok=True)
@@ -660,10 +676,12 @@ class Session:
 
     async def _talk_runner(self, tapo: Tapo, ready: threading.Event, err_box: List[Optional[BaseException]]) -> None:
         loop = asyncio.get_running_loop()
-        queue: asyncio.Queue = asyncio.Queue(maxsize=12)
+        # 6 chunks of 40 ms: at most 240 ms behind before the oldest is dropped.
+        queue: asyncio.Queue = asyncio.Queue(maxsize=6)
         started = False
         chunks_sent = 0
         bytes_sent = 0
+        samples_sent = 0  # A-law: one byte per sample
         try:
             async with Talk(tapo) as talk:
                 self._talk_loop_ref = loop
@@ -674,8 +692,13 @@ class Session:
                 while True:
                     chunk = await queue.get()
                     if chunk is None:
+                        if self._talk_drain:
+                            await asyncio.sleep(TALK_DRAIN_SECONDS)
                         break
-                    await talk.write(chunk)
+                    # go2rtc's Tapo backchannel timestamps: 8 kHz sample count, the
+                    # first two 40 ms frames both at zero (as pytapo's own playback).
+                    await talk.write(chunk, pts=max(0, samples_sent - TALK_FRAME))
+                    samples_sent += len(chunk)
                     chunks_sent += 1
                     bytes_sent += len(chunk)
         except BaseException as exc:  # noqa: BLE001
@@ -738,8 +761,11 @@ class Session:
         except RuntimeError:
             pass
 
-    def talk_stop(self, req: Dict[str, Any]) -> Dict[str, Any]:
+    def talk_stop(self, req: Dict[str, Any], drain: bool = False) -> Dict[str, Any]:
+        """drain: the user let go of talk; wait for the camera to play the last words.
+        Disconnect and shutdown close at once."""
         with self.talk_lock:
+            self._talk_drain = drain
             loop = self._talk_loop_ref
             queue = self._talk_queue
             thread = self._talk_thread
@@ -751,6 +777,13 @@ class Session:
                 pass
         if thread is not None and thread.is_alive():
             thread.join(timeout=4.0)
+        return {}
+
+    def reboot(self, req: Dict[str, Any]) -> Dict[str, Any]:
+        tapo = self._need()
+        tapo.reboot()
+        # The camera drops off the network for about a minute; this session is gone.
+        self.disconnect({})
         return {}
 
     def disconnect(self, req: Dict[str, Any]) -> Dict[str, Any]:
@@ -804,9 +837,11 @@ def main() -> None:
             elif cmd == "talk_start":
                 result = session.talk_start(req)
             elif cmd == "talk_stop":
-                result = session.talk_stop(req)
+                result = session.talk_stop(req, drain=True)
             elif cmd == "disconnect":
                 result = session.disconnect(req)
+            elif cmd == "reboot":
+                result = session.reboot(req)
             else:
                 raise HelperError("ERR_UNKNOWN_COMMAND", f"Unknown command: {cmd}")
             send({"id": req_id, "ok": True, "result": result})

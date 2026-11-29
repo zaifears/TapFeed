@@ -55,6 +55,9 @@
     "liveTitle": "Live view",
     "clipTitle": "Recording, {date} {time}",
     "backToLive": "Back to live",
+    "hideSide": "Hide calendar and recordings",
+    "showSide": "Show calendar and recordings",
+    "showPicture": "Show the picture",
     "quality": "Quality",
     "hd": "HD",
     "sd": "SD",
@@ -231,7 +234,12 @@
     "project": "Project page",
     "pytapoPage": "pytapo on GitHub",
     "dataFolder": "App data folder",
-    "languageFolder": "Open language folder"
+    "languageFolder": "Open language folder",
+    "camera": "Camera",
+    "restart": "Restart camera",
+    "restartHint": "Turns the camera off and on, like unplugging it. Useful when it stops recording or stops answering. It is offline for about a minute and you sign in again afterwards.",
+    "restartConfirm": "Restart the camera now? It stops recording and goes offline for about a minute, and TapFeed signs out. Recordings already on the SD card are kept.",
+    "restarting": "The camera is restarting. Sign in again in about a minute."
   },
   "update": {
     "title": "TapFeed {version} is available",

@@ -31,11 +31,13 @@ type EventSink = Arc<dyn Fn(Value) + Send + Sync>;
 struct Proc {
     child: Child,
     stdin: ChildStdin,
+    /// Requests waiting on this process. Per process, so a helper that stopped can
+    /// only fail its own requests, never ones already sent to its replacement.
+    pending: Pending,
 }
 
 pub struct Helper {
     proc: Mutex<Option<Proc>>,
-    pending: Pending,
     next_id: AtomicU64,
     on_event: EventSink,
     log: Arc<dyn Fn(&str) + Send + Sync>,
@@ -45,7 +47,6 @@ impl Helper {
     pub fn new(on_event: EventSink, log: Arc<dyn Fn(&str) + Send + Sync>) -> Self {
         Self {
             proc: Mutex::new(None),
-            pending: Arc::new(Mutex::new(HashMap::new())),
             next_id: AtomicU64::new(1),
             on_event,
             log,
@@ -67,7 +68,8 @@ impl Helper {
         let stderr = child.stderr.take().unwrap();
 
         (self.log)(&format!("camera helper started (pid {})", child.id()));
-        let pending = self.pending.clone();
+        let pending: Pending = Arc::new(Mutex::new(HashMap::new()));
+        let reader_pending = pending.clone();
         let on_event = self.on_event.clone();
         let log_exit = self.log.clone();
         std::thread::spawn(move || {
@@ -87,13 +89,13 @@ impl Helper {
                         msg.get("message").and_then(Value::as_str).unwrap_or(""),
                     ))
                 };
-                if let Some(tx) = pending.lock().unwrap().remove(&id) {
+                if let Some(tx) = reader_pending.lock().unwrap().remove(&id) {
                     let _ = tx.send(reply);
                 }
             }
             log_exit("camera helper stopped");
             // Helper exited: fail everything still waiting.
-            for (_, tx) in pending.lock().unwrap().drain() {
+            for (_, tx) in reader_pending.lock().unwrap().drain() {
                 let _ = tx.send(Err(HelperError::new(
                     "ERR_HELPER_STOPPED",
                     "The camera helper stopped unexpectedly.",
@@ -107,7 +109,7 @@ impl Helper {
                 log(&format!("helper: {line}"));
             }
         });
-        Ok(Proc { child, stdin })
+        Ok(Proc { child, stdin, pending })
     }
 
     /// Start the helper now so the first real request does not wait for it.
@@ -134,29 +136,29 @@ impl Helper {
         self.ensure()?;
         let id = self.next_id.fetch_add(1, Ordering::Relaxed);
         let (tx, rx) = oneshot::channel();
-        self.pending.lock().unwrap().insert(id, tx);
-
         if !args.is_object() {
             args = json!({});
         }
         args["id"] = json!(id);
         args["cmd"] = json!(cmd);
         let line = format!("{args}\n");
-        {
+        let pending = {
             let mut guard = self.proc.lock().unwrap();
             let p = guard.as_mut().ok_or_else(|| HelperError::new("ERR_HELPER_STOPPED", "helper not running"))?;
+            p.pending.lock().unwrap().insert(id, tx);
             if let Err(e) = p.stdin.write_all(line.as_bytes()).and_then(|_| p.stdin.flush()) {
-                self.pending.lock().unwrap().remove(&id);
+                p.pending.lock().unwrap().remove(&id);
                 *guard = None;
                 return Err(HelperError::new("ERR_HELPER_STOPPED", e.to_string()));
             }
-        }
+            p.pending.clone()
+        };
 
         match tokio::time::timeout(timeout, rx).await {
             Ok(Ok(r)) => r,
             Ok(Err(_)) => Err(HelperError::new("ERR_HELPER_STOPPED", "no answer from helper")),
             Err(_) => {
-                self.pending.lock().unwrap().remove(&id);
+                pending.lock().unwrap().remove(&id);
                 Err(HelperError::new("ERR_CAMERA_TIMEOUT", format!("{cmd} took longer than {}s", timeout.as_secs())))
             }
         }

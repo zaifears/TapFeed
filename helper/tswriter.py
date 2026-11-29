@@ -29,7 +29,13 @@ class TsWriter:
                 if i < 0:
                     i = len(buf)
                 continue
-            self._packet(buf[i:i + 188])
+            # Only packets that start a table or a frame carry what is counted
+            # (most do not): skip the rest without slicing them out.
+            if buf[i + 1] & 0x40:
+                try:
+                    self._packet(buf[i:i + 188])
+                except IndexError:
+                    pass  # a damaged table must not fail the download; it is only the counter
             i += 188
         self.carry = buf[i:]
         return self.seconds
@@ -76,3 +82,7 @@ def selfcheck() -> None:
     w = TsWriter(io.BytesIO())
     w.feed(data[:300]), w.feed(data[300:])
     assert w.seconds == 7 and w.out.getvalue() == data
+    # A cut-short table is written and skipped, never an error.
+    bad = TsWriter(io.BytesIO())
+    bad.feed(pkt(0, bytes([0, 0, 0xB0, 200])))
+    assert bad.seconds == 0

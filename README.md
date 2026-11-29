@@ -27,7 +27,7 @@ TapFeed (previously named Tapo-Viewer) is a free, open-source Windows app for TP
 
 ## Download
 
-1. Get **`TapFeed.exe`** from [Releases](https://github.com/zaifears/TapFeed/releases/latest). Versions up to 1.1.3 are named `Tapo-Viewer.exe`.
+1. Get **`TapFeed-<version>.exe`** from [Releases](https://github.com/zaifears/TapFeed/releases/latest). Versions 2.0.0 to 2.2.0 are named `TapFeed.exe`, and versions up to 1.1.3 `Tapo-Viewer.exe`.
 2. Double-click it. Nothing to install.
 
 ## Screens
@@ -52,7 +52,7 @@ TapFeed (previously named Tapo-Viewer) is a free, open-source Windows app for TP
 | **Two-way audio** | Speak through the camera's speaker, shown only on supported models |
 | **Pan and tilt** | Arrow buttons and saved positions, only on cameras with a motor |
 | **SD card calendar** | Days with recordings are marked; pick one to see its clips |
-| **Downloads** | Saved as `.ts` video, one at a time, with progress and cancel |
+| **Downloads** | Saved as `.mkv` video with the camera's sound, one at a time, with progress and cancel |
 | **Plain-language problems** | Every error says what happened and what to try |
 | **Remembers you** | Passwords stay in Windows Credential Manager, only if you ask |
 | **Update notice** | A small prompt when a new version is out; you can turn it off |
@@ -90,7 +90,7 @@ Yes. It is open source under the MIT License.
 No. TapFeed reads the camera's own microSD card over your home network.
 
 **Can I download Tapo SD card recordings to my PC?**
-Yes. Pick a day in the calendar and select Download. Files are `.ts` video, which VLC, mpv and most players open.
+Yes. Pick a day in the calendar and select Download. Files are `.mkv` video with sound, which VLC, mpv and most players open.
 
 **Is my password safe?**
 Passwords go only to your camera. If you tick Remember, they are kept in Windows Credential Manager, never in a plain file.

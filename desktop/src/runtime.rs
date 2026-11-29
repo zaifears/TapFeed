@@ -245,3 +245,22 @@ pub fn prune_old_runtimes() {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    /// The embedded helper unpacks with the zip crate in use (CI builds embed an empty stand-in).
+    #[test]
+    fn embedded_helper_unpacks() {
+        let zip_bytes = zstd::stream::decode_all(super::HELPER_ZST).unwrap();
+        if zip_bytes.is_empty() {
+            eprintln!("stand-in helper: nothing to unpack");
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("tapfeed-unpack-test-{}", std::process::id()));
+        let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).unwrap();
+        archive.extract(&dir).unwrap();
+        let ok = dir.join("tapo-helper.exe").exists();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(ok, "tapo-helper.exe missing after unpack");
+    }
+}

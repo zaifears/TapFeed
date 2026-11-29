@@ -214,11 +214,15 @@ function syncRect() {
 new ResizeObserver(syncRect).observe($("video"));
 window.addEventListener("resize", syncRect);
 
+// A small window shows the picture or the recordings (see setNarrowList).
+const narrowWindow = matchMedia("(max-width: 54rem)");
+const listInPlace = () => narrowWindow.matches && document.body.classList.contains("narrow-list");
 let videoShown = null;
 function updateVideoVisibility() {
   const st = state.status;
   const show =
-    state.view === "camera" && !state.dialogOpen && st.ready && st.mode !== "none" && st.state === "playing" && !st.error;
+    state.view === "camera" && !state.dialogOpen && !listInPlace() &&
+    st.ready && st.mode !== "none" && st.state === "playing" && !st.error;
   $("video").classList.toggle("is-playing", show);
   if (show !== videoShown) {
     videoShown = show;
@@ -393,8 +397,33 @@ $("host").addEventListener("input", () => {
 });
 
 $("btnSignOut").addEventListener("click", async () => {
-  stopTalk(false);
   await invoke("disconnect").catch(() => {});
+  await signedOut();
+});
+
+$("btnRestartCamera").addEventListener("click", async () => {
+  const btn = $("btnRestartCamera");
+  const yes = await dialog.ask(t("settings.restartConfirm"), {
+    title: t("settings.restart"), kind: "warning", okLabel: t("settings.restart"), cancelLabel: t("common.cancel"),
+  }).catch(() => false);
+  if (!yes) return;
+  btn.disabled = true;
+  try {
+    stopTalk(false);
+    await invoke("reboot_camera");
+    await signedOut();
+    toast(t("settings.restarting"));
+  } catch (e) {
+    const err = asError(e);
+    addProblem(err.code, err.message, "camera restart");
+    toast(errorText(err.code).title, "error");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function signedOut() {
+  stopTalk(false);
   state.connected = false;
   state.device = null;
   state.clips = [];
@@ -403,7 +432,7 @@ $("btnSignOut").addEventListener("click", async () => {
   showShell(false);
   await fillSavedLogin();
   setView("login");
-});
+}
 
 // ---------------------------------------------------------------- camera
 // ---------------------------------------------------------------- pan / tilt
@@ -729,6 +758,12 @@ function downloadedPart(st) {
 async function setFullscreen(on) {
   await appWindow.setFullscreen(on).catch(() => {});
   document.body.classList.toggle("is-fullscreen", on);
+  invoke("player_control", { action: "fullscreen", value: on ? "on" : "off" }).catch(() => {});
+  if (on) wakeControls();
+  else {
+    clearTimeout(idleTimer);
+    document.body.classList.remove("controls-hidden");
+  }
   $("btnFullscreen").setAttribute("aria-label", t(on ? "camera.exitFullscreen" : "camera.fullscreen"));
   $("btnFullscreen").title = t(on ? "camera.exitFullscreen" : "camera.fullscreen");
   lastRect = "";
@@ -751,6 +786,46 @@ $("btnSnapshot").addEventListener("click", async () => {
   }
 });
 $("btnFullscreen").addEventListener("click", () => setFullscreen(!document.body.classList.contains("is-fullscreen")));
+
+// Calendar and recordings can be hidden for a bigger picture without going full screen.
+// Remembered between runs.
+function setSideCollapsed(on) {
+  document.body.classList.toggle("side-collapsed", on);
+  const key = on ? "camera.showSide" : "camera.hideSide";
+  const label = t(key);
+  // Kept in step so a language change labels it right too.
+  $("btnSide").dataset.i18nAttr = `aria-label:${key};title:${key}`;
+  $("btnSide").setAttribute("aria-expanded", String(!on));
+  $("btnSide").setAttribute("aria-label", label);
+  $("btnSide").title = label;
+  localStorage.setItem("sideCollapsed", on ? "1" : "0");
+  lastRect = "";
+  requestAnimationFrame(() => requestAnimationFrame(syncRect));
+}
+
+// A small window has no room for both: the toggle swaps the picture for the recordings.
+function setNarrowList(on) {
+  document.body.classList.toggle("narrow-list", on);
+  if (narrowWindow.matches) {
+    const key = on ? "camera.showPicture" : "camera.showSide";
+    $("btnSide").dataset.i18nAttr = `aria-label:${key};title:${key}`;
+    $("btnSide").setAttribute("aria-label", t(key));
+    $("btnSide").title = t(key);
+    $("btnSide").setAttribute("aria-expanded", String(on));
+  } else {
+    setSideCollapsed(document.body.classList.contains("side-collapsed"));
+  }
+  updateVideoVisibility();
+  lastRect = "";
+  requestAnimationFrame(() => requestAnimationFrame(syncRect));
+}
+$("btnSide").addEventListener("click", () => {
+  if (narrowWindow.matches) setNarrowList(!document.body.classList.contains("narrow-list"));
+  else setSideCollapsed(!document.body.classList.contains("side-collapsed"));
+});
+narrowWindow.addEventListener("change", () => setNarrowList(false));
+setSideCollapsed(localStorage.getItem("sideCollapsed") === "1");
+setNarrowList(false);
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && document.body.classList.contains("is-fullscreen")) setFullscreen(false);
   if (state.view === "camera" && e.key === " " && !e.target.closest("input, button, select, textarea")) {
@@ -759,6 +834,51 @@ window.addEventListener("keydown", (e) => {
   }
 });
 $("video").addEventListener("dblclick", () => setFullscreen(!document.body.classList.contains("is-fullscreen")));
+
+// ---------------------------------------------------------------- full screen controls
+// In full screen the controls go after a few idle seconds and come back on any pointer
+// move, click or key. The picture is a native window the page never hears from, so
+// moves and double-clicks over it come from the player as "video_input".
+const IDLE_MS = 2500;
+let idleTimer = 0;
+const isFullscreen = () => document.body.classList.contains("is-fullscreen");
+
+function setControlsHidden(on) {
+  if (document.body.classList.contains("controls-hidden") === on) return;
+  document.body.classList.toggle("controls-hidden", on);
+  lastRect = "";
+  requestAnimationFrame(syncRect);
+}
+
+// Stay while the pointer is on them, a keyboard user is in them, or nothing is playing.
+function hideIfIdle() {
+  const c = $("controls");
+  const busy = c.matches(":hover") || c.querySelector(":focus-visible") || state.status.mode === "none" || state.status.state !== "playing";
+  if (busy) idleTimer = setTimeout(hideIfIdle, IDLE_MS);
+  else setControlsHidden(true);
+}
+
+function wakeControls() {
+  clearTimeout(idleTimer);
+  if (!isFullscreen()) return;
+  setControlsHidden(false);
+  idleTimer = setTimeout(hideIfIdle, IDLE_MS);
+}
+
+let lastPointer = "";
+window.addEventListener("mousemove", (e) => {
+  // Layout changes can repeat a move at the same spot; only real movement counts.
+  const at = `${e.screenX},${e.screenY}`;
+  if (at === lastPointer) return;
+  lastPointer = at;
+  wakeControls();
+});
+for (const type of ["mousedown", "keydown", "wheel"]) window.addEventListener(type, wakeControls, { passive: true });
+
+listen("video_input", (e) => {
+  if (e.payload === "dblclick") setFullscreen(!isFullscreen());
+  else wakeControls();
+});
 
 function playingClip(st) {
   if (st.mode !== "clip" || !st.path) return null;
@@ -1254,6 +1374,7 @@ async function queueDownload(c) {
 }
 
 async function playClip(c) {
+  if (listInPlace()) setNarrowList(false); // picked from the list: back to the picture
   try {
     if (c.file) {
       await invoke("play_file", { path: c.file });

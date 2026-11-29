@@ -41,8 +41,13 @@ fn read(target: &str) -> Option<(String, String)> {
             return None;
         }
         let c = &*cred;
-        let blob = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize);
-        let units: Vec<u16> = blob.chunks_exact(2).map(|b| u16::from_le_bytes([b[0], b[1]])).collect();
+        // An empty password has no blob at all (null pointer), which from_raw_parts must never get.
+        let blob = if c.CredentialBlob.is_null() || c.CredentialBlobSize == 0 {
+            &[][..]
+        } else {
+            std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize)
+        };
+        let units: Vec<u16> = blob.as_chunks::<2>().0.iter().map(|&b| u16::from_le_bytes(b)).collect();
         let password = String::from_utf16_lossy(&units);
         let user = from_wide(c.UserName);
         CredFree(cred as *const _);
