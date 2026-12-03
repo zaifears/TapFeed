@@ -11,7 +11,7 @@
 use std::io::Write;
 use std::path::Path;
 
-const H264: u8 = 0x1B;
+pub(crate) const H264: u8 = 0x1B;
 const HEVC: u8 = 0x24;
 const ALAW: u8 = 0x90;
 const MULAW: u8 = 0x91;
@@ -63,7 +63,7 @@ pub fn needs_remux(path: &Path) -> bool {
 }
 
 /// `(stream_type, pid)` of every stream in the first program map table.
-fn pmt(data: &[u8]) -> Option<Vec<(u8, u16)>> {
+pub(crate) fn pmt(data: &[u8]) -> Option<Vec<(u8, u16)>> {
     let mut pmt_pid = None;
     for p in data.as_chunks::<188>().0 {
         if p[0] != 0x47 || p[1] & 0x40 == 0 {
@@ -89,7 +89,7 @@ fn pmt(data: &[u8]) -> Option<Vec<(u8, u16)>> {
 }
 
 /// The payload of a TS packet, after any adaptation field.
-fn payload(p: &[u8]) -> Option<&[u8]> {
+pub(crate) fn payload(p: &[u8]) -> Option<&[u8]> {
     if p[3] & 0x10 == 0 {
         return None;
     }
@@ -102,7 +102,7 @@ fn read_ts(b: &[u8]) -> i64 {
 }
 
 /// PTS and DTS (90 kHz) and the payload of one complete PES packet.
-fn parse_pes(pes: &[u8]) -> Option<(Option<i64>, Option<i64>, &[u8])> {
+pub(crate) fn parse_pes(pes: &[u8]) -> Option<(Option<i64>, Option<i64>, &[u8])> {
     if pes.len() < 9 || pes[..3] != [0, 0, 1] {
         return None;
     }
@@ -114,13 +114,13 @@ fn parse_pes(pes: &[u8]) -> Option<(Option<i64>, Option<i64>, &[u8])> {
 }
 
 /// Unwraps 33-bit timestamps into a steady count from the first one seen.
-struct Clock {
-    first: Option<i64>,
-    last: i64,
+pub(crate) struct Clock {
+    pub(crate) first: Option<i64>,
+    pub(crate) last: i64,
 }
 
 impl Clock {
-    fn ms(&mut self, t: i64) -> i64 {
+    pub(crate) fn ms(&mut self, t: i64) -> i64 {
         const WRAP: i64 = 1 << 33;
         let first = *self.first.get_or_insert(t);
         let mut rel = (t - first).rem_euclid(WRAP);
@@ -138,7 +138,7 @@ impl Clock {
 }
 
 /// NAL units of an Annex B access unit (without start codes).
-fn nals(au: &[u8]) -> Vec<&[u8]> {
+pub(crate) fn nals(au: &[u8]) -> Vec<&[u8]> {
     let mut starts = Vec::new();
     let mut i = 0;
     while i + 3 <= au.len() {

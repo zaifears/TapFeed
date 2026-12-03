@@ -4,6 +4,7 @@
 mod applog;
 mod config;
 mod creds;
+mod detections;
 mod helper;
 mod mpv;
 mod remux;
@@ -66,6 +67,8 @@ struct App {
     sound: Mutex<Sound>,
     downloads: Mutex<Vec<Download>>,
     wake: tokio::sync::Notify,
+    detections: Mutex<Option<(String, u64, Arc<Vec<detections::Marker>>)>>,
+    overlay: Mutex<String>,
 }
 
 type Res<T> = Result<T, HelperError>;
@@ -319,7 +322,7 @@ fn settings_get() -> Map<String, Value> {
 fn settings_set(patch: Map<String, Value>) -> Res<Map<String, Value>> {
     let allowed = [
         "language", "check_updates", "skipped_version", "live_stream_quality",
-        "live_stream_muted", "live_stream_volume", "talk_mic_id",
+        "live_stream_muted", "live_stream_volume", "talk_mic_id", "show_detection_boxes",
     ];
     let clean: Map<String, Value> = patch.into_iter().filter(|(k, _)| allowed.contains(&k.as_str())).collect();
     config::update(&clean).map_err(|e| err("ERR_SETTINGS", e))
@@ -1037,6 +1040,50 @@ async fn play_file(app: State<'_, App>, path: String, growing: Option<bool>) -> 
 }
 
 #[tauri::command]
+async fn clip_detections(app: State<'_, App>, path: String, style: Option<std::collections::HashMap<String, (String, String)>>) -> Res<String> {
+    if *app.media.lock().unwrap() != Media::Clip(path.clone()) {
+        return Ok(String::new());
+    }
+    let len = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+    let cached = app.detections.lock().unwrap().as_ref().filter(|c| c.0 == path && c.1 == len).map(|c| c.2.clone());
+    let markers = match cached {
+        Some(m) => m,
+        None => {
+            let file = PathBuf::from(&path);
+            // rereads entire file each time while buffer completes
+            let m = Arc::new(tauri::async_runtime::spawn_blocking(move || detections::scan(&file)).await.unwrap_or_default());
+            *app.detections.lock().unwrap() = Some((path.clone(), len, m.clone()));
+            m
+        }
+    };
+    let p = player(&app)?;
+    let Some(style) = style else {
+        let _ = p.set("sub-visibility", "no");
+        return Ok(detections::spans(&markers));
+    };
+    let dim = |k: &str| p.get(k).and_then(|v| v.parse::<u32>().ok()).filter(|&v| v > 0);
+    if let (Some(w), Some(h)) = (dim("width"), dim("height")) {
+        let key = format!("{path}|{len}|{w}x{h}");
+        let loaded = p.get("sid").is_some_and(|s| s.parse::<u32>().is_ok());
+        let mut overlay = app.overlay.lock().unwrap();
+        if !loaded || *overlay != key {
+            let file = std::env::temp_dir().join("tapfeed-boxes.ass");
+            let text = detections::ass(&markers, w, h, |t| style.get(&t.to_string()).cloned());
+            if std::fs::write(&file, text).is_ok() {
+                let file = file.to_string_lossy().to_string();
+                let r = if loaded { p.command(&["sub-reload"]) } else { p.command(&["sub-add", &file, "select"]) };
+                match r {
+                    Ok(()) => *overlay = key,
+                    Err(e) => applog::write(&format!("detection boxes not shown: {e}")),
+                }
+            }
+        }
+        let _ = p.set("sub-visibility", "yes");
+    }
+    Ok(detections::spans(&markers))
+}
+
+#[tauri::command]
 fn player_control(handle: AppHandle, app: State<App>, action: String, value: Option<String>) -> Res<()> {
     let p = player(&app)?;
     let r = match action.as_str() {
@@ -1635,6 +1682,8 @@ fn main() {
                 host_hwnd: Mutex::new(None),
                 media: Mutex::new(Media::None),
                 live_paused: Mutex::new(false),
+                detections: Mutex::new(None),
+                overlay: Mutex::new(String::new()),
                 sound: Mutex::new(Sound::default()),
                 downloads: Mutex::new(Vec::new()),
                 wake: tokio::sync::Notify::new(),
@@ -1659,7 +1708,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             app_info, settings_get, settings_set, set_output_dir, saved_login, connect, disconnect,
-            reboot_camera, recording_dates, list_recordings, clip_thumbnails, view_clip, cache_size, clear_cache, set_video_rect, set_video_visible, start_live,
+            reboot_camera, recording_dates, list_recordings, clip_thumbnails, view_clip, cache_size, clear_cache, set_video_rect, set_video_visible, clip_detections, start_live,
             play_file, player_control, player_status, queue_download, cancel_download, downloads,
             clear_finished_downloads, open_path, reveal_path, output_dir, open_link, check_update,
             user_locales, open_locales_folder, log_line, test_camera, take_screenshot, open_external,

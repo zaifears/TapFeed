@@ -891,6 +891,52 @@ function clipLength(st) {
   return c ? c.end - c.start : st.duration || 0;
 }
 
+// Detection types
+const DETECTIONS = [
+  { name: "person", list: [6], boxes: [4, 8] },
+  { name: "vehicle", list: [8], boxes: [6] },
+  { name: "pet", list: [9, 33], boxes: [5, 11] },
+  { name: "motion", list: [2], boxes: [1, 2, 3] },
+].map((d) => ({ ...d, color: `var(--color-det-${d.name})` }));
+const listColor = (n) => DETECTIONS.find((d) => d.list.includes(n))?.color;
+const boxKind = (n) => DETECTIONS.find((d) => d.boxes.includes(n));
+
+function detectionMarks(spans, length) {
+  if (!spans || !length) return "none";
+  const stops = DETECTIONS.map(() => []);
+  for (const s of spans.split(",")) {
+    const m = /^(\d+):(\d+)-(\d+)$/.exec(s);
+    const kind = m && boxKind(Number(m[1]));
+    if (!kind) continue;
+    const a = (m[2] / 1000 / length) * 100;
+    const b = Math.max((m[3] / 1000 / length) * 100, a + 0.8);
+    stops[DETECTIONS.indexOf(kind)].push(`transparent ${a}%, ${kind.color} ${a}% ${b}%, transparent ${b}%`);
+  }
+  const layers = stops.filter((x) => x.length).map((x) => `linear-gradient(to right, ${x.join(", ")})`);
+  return layers.length ? layers.join(", ") : "none";
+}
+
+function boxStyle() {
+  const style = {};
+  const css = getComputedStyle(document.documentElement);
+  for (const d of DETECTIONS) {
+    const hex = css.getPropertyValue(`--color-det-${d.name}`).trim();
+    const [r, g, b] = [1, 3, 5].map((i) => hex.slice(i, i + 2));
+    for (const n of d.boxes) style[n] = [typeName(d.list[0]), `&H${b}${g}${r}&`];
+  }
+  return style;
+}
+
+// refresh for a clip that is still downloading
+let detectionsAt = 0;
+async function refreshDetections(st, now = false) {
+  if (st.mode !== "clip" || !st.path || (!now && Date.now() - detectionsAt < 2000)) return;
+  detectionsAt = Date.now();
+  const style = state.showBoxes ? boxStyle() : null;
+  const spans = await invoke("clip_detections", { path: st.path, style }).catch(() => "");
+  state.detections = { path: st.path, spans };
+}
+
 let playingPath = null;
 function renderPlayer(st) {
   const controls = $("controls");
@@ -942,6 +988,9 @@ function renderPlayer(st) {
   if (clip && !state.seeking && length) $("seek").value = Math.round(((st.position || 0) / length) * 1000);
   $("seek").style.setProperty("--played", `${$("seek").value / 10}%`);
   $("seek").style.setProperty("--loaded", `${downloadedPart(st) * 100}%`);
+  const det = state.detections;
+  $("seek").style.setProperty("--marks", clip && det && det.path === st.path ? detectionMarks(det.spans, length) : "none");
+  $("btnBoxes").setAttribute("aria-pressed", String(!!state.showBoxes));
 
   // Message shown in the video box whenever the picture is not
   const msg = $("videoMsgText");
@@ -1002,6 +1051,7 @@ async function pollPlayer() {
   if (state.connected) {
     try {
       state.status = await invoke("player_status");
+      await refreshDetections(state.status);
       renderPlayer(state.status);
     } catch {
       /* keep polling */
@@ -1332,8 +1382,9 @@ function renderClips() {
       const icons = el("span", "clip-icons");
       const types = clipTypes(c);
       for (const n of types) {
-        const i = el("span", n === 2 ? "clip-icon clip-icon--motion" : "clip-icon");
+        const i = el("span", "clip-icon");
         i.title = typeName(n);
+        if (listColor(n)) i.style.color = listColor(n);
         i.append(svg(ICONS[n] || OTHER_ICON));
         icons.append(i);
       }
@@ -1624,6 +1675,11 @@ $("language").addEventListener("change", async (e) => {
   if (state.selected) $("clipsTitle").textContent = fmtDay(fromIso(state.selected));
 });
 $("btnLocales").addEventListener("click", () => invoke("open_locales_folder"));
+$("btnBoxes").addEventListener("click", () => {
+  state.showBoxes = !state.showBoxes;
+  invoke("settings_set", { patch: { show_detection_boxes: state.showBoxes } }).catch(() => {});
+  if (state.status) refreshDetections(state.status, true).then(() => renderPlayer(state.status));
+});
 $("checkUpdates").addEventListener("change", (e) => invoke("settings_set", { patch: { check_updates: e.target.checked } }));
 $("btnDataFolder").addEventListener("click", async () => {
   const info = await invoke("app_info");
@@ -1684,6 +1740,7 @@ async function boot() {
   apply(document);
   state.quality = cfg.live_stream_quality === "SD" ? "SD" : "HD";
   state.micId = cfg.talk_mic_id || "";
+  state.showBoxes = cfg.show_detection_boxes !== false;
   renderQuality();
   loadProblems();
   renderProblemCount();

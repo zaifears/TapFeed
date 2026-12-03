@@ -86,6 +86,7 @@
     "externalTip": "For the smoothest playback with sound, open this recording in VLC or another video player.",
     "openExternal": "Open in another player",
     "screenshot": "Save a screenshot",
+    "boxes": "Show detection boxes",
     "screenshotSaved": "Screenshot saved: {name}"
   },
   "calendar": {
