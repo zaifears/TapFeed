@@ -15,6 +15,7 @@
   --color-video: oklch(9% 0.008 262);
   --color-error: oklch(70% 0.17 27); --color-error-ink: oklch(15% 0.02 27); --color-success: oklch(74% 0.13 150);
   --color-scrim: oklch(8% 0.01 262 / 0.7);
+  --color-det-person: #4ea1ff; --color-det-vehicle: #ff6b6b; --color-det-pet: #f2c14e; --color-det-motion: #69c27e;
   --font-body: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --font-figure: "Chivo Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;

@@ -1,0 +1,622 @@
+{
+  "_meta": {
+    "name": "Türkçe",
+    "direction": "ltr",
+    "note": "Dil eklemek için bu dosyayı kopyalayın. Anahtarları ve {placeholders} yer tutucularını koruyarak değerleri çevirin."
+  },
+  "app": {
+    "name": "TapFeed",
+    "loading": "Başlatılıyor…",
+    "formerly": "Önceki adı Tapo-Viewer"
+  },
+  "nav": {
+    "camera": "Kamera",
+    "downloads": "İndirilenler",
+    "problems": "Sorunlar",
+    "settings": "Ayarlar",
+    "signOut": "Oturumu kapat",
+    "main": "Ana menü",
+    "signIn": "Oturum aç",
+    "about": "Hakkında"
+  },
+  "login": {
+    "title": "Kameranıza bağlanın",
+    "intro": "Tapo uygulamasında oluşturduğunuz kamera hesabını kullanın.",
+    "host": "Kamera IP adresi",
+    "username": "Kamera hesabı kullanıcı adı",
+    "password": "Kamera hesabı şifresi",
+    "cloudToggle": "Tapo uygulaması şifrem farklı",
+    "cloudPassword": "Tapo uygulaması şifresi",
+    "remember": "Bu bilgisayarda hatırla",
+    "show": "Göster",
+    "hide": "Gizle",
+    "connect": "Bağlan",
+    "connecting": "Bağlanıyor…",
+    "helpTitle": "İlk kez mi kullanıyorsunuz?",
+    "help1": "Tapo uygulamasında kamerayı açın, ardından Ayarlar, Gelişmiş Ayarlar, Kamera Hesabı bölümüne gidin.",
+    "help2": "Burada bir kullanıcı adı ve şifre oluşturun. Bu sizin kamera hesabınızdır.",
+    "help3": "Kamera ve bilgisayar aynı ağda olmalıdır.",
+    "missing": "Kamera IP adresini, kullanıcı adını ve şifreyi girin.",
+    "hostPlaceholder": "192.168.0.103",
+    "test": "Test et",
+    "testing": "Kamera aranıyor…",
+    "testOk": "Kamera bulundu. Canlı görüntü ve kontrol bağlantısı yanıt veriyor.",
+    "testNoVideo": "Bu adresten yanıt alındı ancak canlı görüntü bağlantı noktası yanıt vermiyor. Cihazın kamera olduğunu kontrol edin.",
+    "testNoControl": "Canlı görüntü yanıt veriyor ancak kontrol bağlantısı yanıt vermiyor. Kayıtlar yüklenmeyebilir.",
+    "testNone": "Bu adresten yanıt alınamadı. Tapo uygulamasında Cihaz Bilgileri bölümünden IP adresini kontrol edin.",
+    "testBadHost": "Yalnızca 192.168.0.103 gibi sayısal IP adresini girin.",
+    "help4": "Kamera IP adresi Tapo uygulamasında bulunur: kamerayı açın, Ayarlar ve Cihaz Bilgileri bölümüne gidin.",
+    "checking": "Kamera aranıyor…",
+    "signingIn": "Oturum açılıyor. Bu işlem 30 saniye sürebilir.",
+    "savedPassword": "Bu bilgisayarda kayıtlı"
+  },
+  "camera": {
+    "live": "Canlı",
+    "liveTitle": "Canlı görüntü",
+    "clipTitle": "Kayıt, {date} {time}",
+    "backToLive": "Canlı görüntüye dön",
+    "hideSide": "Takvimi ve kayıtları gizle",
+    "showSide": "Takvimi ve kayıtları göster",
+    "showPicture": "Görüntüyü göster",
+    "quality": "Kalite",
+    "hd": "HD",
+    "sd": "SD",
+    "stopped": "Canlı görüntü durduruldu.",
+    "livePaused": "Kayıt indirilirken canlı görüntü duraklatıldı.",
+    "startLive": "Canlı görüntüyü başlat",
+    "opening": "Görüntüye bağlanılıyor…",
+    "loadingClip": "Kayıt yükleniyor… %{percent}",
+    "waitingClip": "Mevcut indirmenin tamamlanması bekleniyor…",
+    "buffering": "Arabelleğe alınıyor…",
+    "playerStarting": "Oynatıcı hazırlanıyor…",
+    "play": "Oynat",
+    "pause": "Duraklat",
+    "stop": "Durdur",
+    "back10": "10 saniye geri",
+    "forward10": "10 saniye ileri",
+    "mute": "Sesi kapat",
+    "unmute": "Sesi aç",
+    "volume": "Ses düzeyi",
+    "fullscreen": "Tam ekran",
+    "exitFullscreen": "Tam ekrandan çık",
+    "position": "Kayıttaki konum",
+    "model": "{model}",
+    "host": "Kamera adresi: {host}",
+    "retry": "Tekrar dene",
+    "externalTip": "Sesli ve daha akıcı oynatma için bu kaydı VLC veya başka bir video oynatıcıda açın.",
+    "openExternal": "Başka oynatıcıda aç",
+    "screenshot": "Ekran görüntüsünü kaydet",
+    "boxes": "Algılama kutularını göster",
+    "screenshotSaved": "Ekran görüntüsü kaydedildi: {name}"
+  },
+  "calendar": {
+    "title": "Kayıtlar",
+    "previous": "Önceki ay",
+    "next": "Sonraki ay",
+    "hasRecordings": "Kayıt var",
+    "today": "Bugün",
+    "loading": "SD kart okunuyor…",
+    "refresh": "Yenile",
+    "weekdays": [
+      "Pt",
+      "Sa",
+      "Ça",
+      "Pe",
+      "Cu",
+      "Ct",
+      "Pa"
+    ],
+    "weekStart": 1,
+    "dayLabel": "{date}",
+    "dayLabelRec": "{date}, kayıt var"
+  },
+  "clips": {
+    "title": "{date}",
+    "count": "{n} kayıt",
+    "countOne": "1 kayıt",
+    "all": "Tümü",
+    "newestFirst": "En yeni önce",
+    "oldestFirst": "En eski önce",
+    "motion": "Hareket",
+    "continuous": "Sürekli",
+    "detection": "Algılama",
+    "types": {
+      "2": "Hareket",
+      "3": "Kameraya müdahale",
+      "4": "Çizgi geçişi",
+      "5": "Alan ihlali",
+      "6": "İnsan",
+      "7": "Bebek ağlaması",
+      "8": "Araç",
+      "9": "Evcil hayvan",
+      "10": "Alarm",
+      "11": "Köpek havlaması",
+      "12": "Kedi miyavlaması",
+      "13": "Cam kırılması",
+      "14": "Duman alarmı",
+      "15": "Paket teslim edildi",
+      "16": "Paket alındı",
+      "17": "Yanıtlanmayan kapı zili çağrısı",
+      "18": "Yanıtlanan kapı zili çağrısı",
+      "19": "Hırsızlık önleme",
+      "23": "Bebek ayrıldı",
+      "24": "Bakıcı",
+      "25": "Bebek uyuyor",
+      "26": "Bebek uyanık",
+      "27": "Yüz kapalı",
+      "28": "Güvenli alandan çıkıldı",
+      "30": "Bebek hareket ediyor",
+      "31": "Panoramik video",
+      "33": "Hayvan",
+      "34": "Kapı kilidi açıldı",
+      "35": "Kapı açıldı",
+      "36": "Karbonmonoksit alarmı"
+    },
+    "filter": "Göster",
+    "loading": "Kayıtlar yükleniyor…",
+    "empty": "Seçilen güne ait kayıt yok.",
+    "emptyHint": "Altında işaret bulunan bir gün seçin.",
+    "emptyFilter": "Bu güne ait bu türde kayıt yok.",
+    "play": "Oynat",
+    "download": "İndir",
+    "downloaded": "İndirildi",
+    "queued": "Bekliyor",
+    "downloading": "%{percent}",
+    "failed": "Başarısız",
+    "retry": "Tekrar dene",
+    "length": "Süre",
+    "start": "Başlangıç",
+    "end": "Bitiş",
+    "type": "Tür",
+    "actions": "İşlemler",
+    "downloadToPlay": "Kayıt yükleniyor…",
+    "until": "{time} saatine kadar, {length}",
+    "playClip": "{time} başlangıçlı kaydı oynat",
+    "downloadClip": "{time} başlangıçlı kaydı indir"
+  },
+  "downloads": {
+    "title": "İndirilenler",
+    "folder": "Kayıt konumu",
+    "changeFolder": "Klasörü değiştir",
+    "openFolder": "Klasörü aç",
+    "clearFinished": "Tamamlananları temizle",
+    "empty": "Bu oturumda henüz indirme yapılmadı.",
+    "emptyHint": "Kamera sayfasından bir kayıt seçip İndir düğmesine basın.",
+    "clip": "Kayıt",
+    "status": "Durum",
+    "queued": "Bekliyor",
+    "downloading": "İndiriliyor, %{percent}",
+    "done": "Kaydedildi",
+    "failed": "Başarısız",
+    "cancelled": "İptal edildi",
+    "cancel": "İptal et",
+    "play": "Oynat",
+    "showFile": "Klasörde göster",
+    "retry": "Tekrar dene",
+    "finishedToast": "{name} kaydedildi.",
+    "oneAtATime": "Kamera aynı anda yalnızca bir kayıt gönderir. İndirmeler sırayla yapılır.",
+    "playing": "Oynatılıyor"
+  },
+  "problems": {
+    "title": "Sorunlar",
+    "intro": "Karşılaşılan sorunlar ve çözüm önerileri.",
+    "empty": "Şu ana kadar sorun yok.",
+    "whatToDo": "Çözüm önerileri",
+    "technical": "Teknik ayrıntılar",
+    "copy": "Ayrıntıları kopyala",
+    "copied": "Kopyalandı",
+    "openLogs": "Günlük klasörünü aç",
+    "clear": "Listeyi temizle",
+    "seeDetails": "Çözüm önerilerini gör",
+    "when": "{time}",
+    "code": "Kod: {code}"
+  },
+  "settings": {
+    "title": "Ayarlar",
+    "language": "Dil",
+    "languageHint": "Dil eklemek için dil klasörünü açın, _template.json dosyasını de.json gibi yeni bir adla kopyalayın, metinleri çevirin ve uygulamayı yeniden başlatın.",
+    "microphone": "Mikrofon",
+    "microphoneHint": "Hoparlörlü kameralarda çift yönlü ses için kullanılır.",
+    "microphoneDefault": "Sistem varsayılanı",
+    "microphoneRefresh": "Mikrofon listesini yenile",
+    "downloads": "İndirme klasörü",
+    "cache": "Önbellek",
+    "cacheHint": "İzlediğiniz kayıtlar ve algılama görüntüleri, kameradan tekrar alınmadan açılabilmeleri için saklanır. Boyut 1 GB altında tutulur; önce en eski dosyalar silinir.",
+    "cacheUsed": "{size} kullanılıyor",
+    "clearCache": "Önbelleği temizle",
+    "updates": "Güncellemeler",
+    "checkOnStart": "Uygulama açıldığında yeni sürümü kontrol et",
+    "checkNow": "Şimdi kontrol et",
+    "checking": "Kontrol ediliyor…",
+    "upToDate": "En güncel sürümü kullanıyorsunuz.",
+    "updateFound": "{version} sürümü mevcut.",
+    "checkFailed": "GitHub'a ulaşılamadı. Daha sonra tekrar deneyin.",
+    "privacy": "Güncelleme kontrolü GitHub'dan son sürümü sorgular. Kamera bilgileri gönderilmez.",
+    "project": "Proje sayfası",
+    "pytapoPage": "GitHub'da pytapo",
+    "dataFolder": "Uygulama veri klasörü",
+    "languageFolder": "Dil klasörünü aç",
+    "camera": "Kamera",
+    "restart": "Kamerayı yeniden başlat",
+    "restartHint": "Kamerayı fişten çıkarıp takmak gibi kapatıp açar. Kayıt durduğunda veya kamera yanıt vermediğinde kullanışlıdır. Kamera yaklaşık bir dakika çevrimdışı kalır; ardından tekrar oturum açmanız gerekir.",
+    "restartConfirm": "Kamera şimdi yeniden başlatılsın mı? Kayıt durur, kamera yaklaşık bir dakika çevrimdışı kalır ve TapFeed oturumu kapatır. SD karttaki mevcut kayıtlar korunur.",
+    "restarting": "Kamera yeniden başlatılıyor. Yaklaşık bir dakika sonra tekrar oturum açın."
+  },
+  "update": {
+    "title": "TapFeed {version} sürümü mevcut",
+    "body": "Mevcut sürümünüz {current}. Yeni sürümü GitHub'dan indirip bu dosyanın yerine koyun.",
+    "download": "İndir",
+    "later": "Daha sonra",
+    "skip": "Bu sürümü atla"
+  },
+  "common": {
+    "close": "Kapat",
+    "cancel": "İptal et",
+    "retry": "Tekrar dene",
+    "ok": "Tamam",
+    "notAvailable": "Kullanılamıyor"
+  },
+  "errors": {
+    "ERR_INPUT": {
+      "title": "Eksik bilgi var",
+      "explanation": "Kamera IP adresini, kamera hesabı kullanıcı adını ve şifresini girin.",
+      "steps": []
+    },
+    "ERR_CLOUD_AUTH": {
+      "title": "Kamera oturum açmayı kabul etmedi",
+      "explanation": "Her iki oturum açma yöntemi de reddedildi. Birçok kamera burada yalnızca kamera hesabı şifresini değil, Tapo uygulaması şifresini de ister.",
+      "steps": [
+        "“Tapo uygulaması şifrem farklı” seçeneğini işaretleyip Tapo uygulamasında kullandığınız şifreyi girin.",
+        "Tapo uygulamasında kamera hesabı kullanıcı adını ve şifresini kontrol edin.",
+        "Denemeler arasında bir dakika bekleyin. Çok fazla hatalı deneme kamerayı geçici olarak kilitler."
+      ]
+    },
+    "ERR_CAMERA_LOCKED": {
+      "title": "Kamera birkaç dakikalığına kilitlendi",
+      "explanation": "Birden fazla yanlış şifre girişinden sonra kamera bir süre oturum açmayı kabul etmez.",
+      "steps": [
+        "Tekrar denemeden birkaç dakika bekleyin. Her deneme bekleme süresini yeniden başlatır.",
+        "Tapo uygulamasında şifreleri kontrol edin, ardından bir kez bağlanmayı deneyin."
+      ]
+    },
+    "ERR_CLOUD_UNREACHABLE": {
+      "title": "Kamera yanıt vermedi",
+      "explanation": "Bilgisayar kameranın kontrol bağlantısına ulaşamadı.",
+      "steps": [
+        "Tapo uygulamasında Cihaz Bilgileri bölümünden IP adresini kontrol edin.",
+        "Bilgisayar ve kameranın aynı Wi-Fi ağına veya yerel ağa bağlı olduğundan emin olun.",
+        "Windows Güvenlik Duvarı veya antivirüs yazılımında TapFeed'e izin verin."
+      ]
+    },
+    "ERR_CLOUD_UNKNOWN": {
+      "title": "Kamera anlaşılmayan bir yanıt verdi",
+      "explanation": "Bu durum çok yeni kamera yazılımlarında veya kamera yeniden başlatılırken oluşabilir.",
+      "steps": [
+        "Bir dakika bekleyip tekrar bağlanın.",
+        "Ayrı bir Tapo uygulaması şifreniz varsa girin.",
+        "Sorun devam ederse teknik ayrıntıları kopyalayıp GitHub'da bildirin."
+      ]
+    },
+    "ERR_CONNECT_FAILED": {
+      "title": "Kameraya bağlanılamadı",
+      "explanation": "Bağlantı, uygulamanın belirleyemediği bir nedenle başarısız oldu.",
+      "steps": [
+        "Tekrar deneyin.",
+        "Sorun devam ederse kamerayı yeniden başlatın."
+      ]
+    },
+    "ERR_BAD_HOST": {
+      "title": "IP adresi geçersiz görünüyor",
+      "explanation": "http:// veya bağlantı noktası eklemeden yalnızca 192.168.0.103 gibi sayısal IP adresini girin.",
+      "steps": []
+    },
+    "ERR_CAMERA_TIMEOUT": {
+      "title": "Kamera zamanında yanıt vermedi",
+      "explanation": "Kamera meşgul, yeniden başlatılıyor veya modemden uzakta olabilir.",
+      "steps": [
+        "Biraz bekleyip tekrar deneyin.",
+        "Kamerayı modeme yaklaştırın veya yeniden başlatın."
+      ]
+    },
+    "ERR_CAMERA_UNREACHABLE": {
+      "title": "Bu adreste kamera bulunamadı",
+      "explanation": "Bu IP adresinden birkaç saniye içinde yanıt alınamadı.",
+      "steps": [
+        "Tapo uygulamasında kamera, Ayarlar, Cihaz Bilgileri bölümünden IP adresini kontrol edin.",
+        "Kameranın açık ve bilgisayarla aynı ağda olduğundan emin olun.",
+        "Tekrar kontrol etmek için IP adresinin yanındaki Test et düğmesine basın."
+      ]
+    },
+    "ERR_RTSP_AUTH": {
+      "title": "Canlı görüntü oturumu reddedildi",
+      "explanation": "Kamera canlı görüntü için kamera hesabı kullanıcı adını veya şifresini reddetti.",
+      "steps": [
+        "Tapo uygulamasında kamera, Ayarlar, Gelişmiş Ayarlar, Kamera Hesabı bölümünü kontrol edin.",
+        "Oturumu kapatıp doğru şifreyle yeniden açın."
+      ]
+    },
+    "ERR_RTSP_REFUSED": {
+      "title": "Kamera canlı görüntü bağlantısını reddetti",
+      "explanation": "Kameranın görüntü bağlantı noktası (554) bağlantıyı kabul etmedi.",
+      "steps": [
+        "Kamerayı yeniden başlatın.",
+        "Güvenlik duvarının 554 numaralı bağlantı noktasını engellemediğinden emin olun."
+      ]
+    },
+    "ERR_LIVE_REJECTED": {
+      "title": "Canlı görüntü başlatılamadı",
+      "explanation": "Kamera video akışı göndermedi.",
+      "steps": [
+        "SD kalitesini deneyin.",
+        "Kamerayı izleyen diğer uygulamaları kapatıp canlı görüntüyü yeniden başlatın."
+      ]
+    },
+    "ERR_PLAYBACK_OPEN": {
+      "title": "Bu kayıt oynatılamadı",
+      "explanation": "Dosya eksik veya bozuk.",
+      "steps": [
+        "Kaydı yeniden indirin."
+      ]
+    },
+    "ERR_PLAYBACK": {
+      "title": "Oynatma durdu",
+      "explanation": "Oynatıcı bu işlemi gerçekleştiremedi.",
+      "steps": [
+        "Tekrar deneyin."
+      ]
+    },
+    "ERR_PLAYER_START": {
+      "title": "Video oynatıcı başlatılamadı",
+      "explanation": "Uygulamanın bir bölümü bu bilgisayarda çıkarılamadı veya yüklenemedi.",
+      "steps": [
+        "TapFeed'i kapatıp yeniden açın.",
+        "Antivirüsün uygulama veri klasöründeki dosyaları engellemediğinden veya silmediğinden emin olun."
+      ]
+    },
+    "ERR_PLAYER_STARTING": {
+      "title": "Oynatıcı hâlâ başlatılıyor",
+      "explanation": "Bir saniye bekleyip tekrar deneyin.",
+      "steps": []
+    },
+    "ERR_FILE_MISSING": {
+      "title": "Dosya bulunamadı",
+      "explanation": "Dosya indirildikten sonra taşınmış veya silinmiş.",
+      "steps": [
+        "Kaydı yeniden indirin."
+      ]
+    },
+    "ERR_NOT_CONNECTED": {
+      "title": "Bağlantı yok",
+      "explanation": "Önce kamerada oturum açın.",
+      "steps": []
+    },
+    "ERR_SD_NOT_AUTHENTICATED": {
+      "title": "Kameraya bağlı değil",
+      "explanation": "Kamera kayıtlarına olan bağlantı kesildi.",
+      "steps": [
+        "Oturumu kapatıp yeniden açın."
+      ]
+    },
+    "ERR_NO_SD_CARD": {
+      "title": "Hafıza kartı bulunamadı",
+      "explanation": "Kamerada microSD kart yok veya kart biçimlendirilmemiş.",
+      "steps": [
+        "Tapo uygulamasında Depolama ve Kayıt bölümünden kartı kontrol edin."
+      ]
+    },
+    "ERR_SD_LOADING": {
+      "title": "Hafıza kartı hâlâ yükleniyor",
+      "explanation": "Kamera yeniden başlatıldıktan sonra microSD kartı okuyor.",
+      "steps": [
+        "Bir dakika bekleyip Yenile düğmesine basın."
+      ]
+    },
+    "ERR_CAMERA_BUSY": {
+      "title": "Kamera meşgul",
+      "explanation": "Başka bir uygulama veya telefon bu kameradan kayıt oynatıyor.",
+      "steps": [
+        "Telefonunuzdaki Tapo uygulamasında kayıt oynatmayı kapatın.",
+        "Bir dakika sonra tekrar deneyin."
+      ]
+    },
+    "ERR_SESSION_EXPIRED": {
+      "title": "Kamera oturumu sonlandırdı",
+      "explanation": "Bu durum bir süre sonra veya kamera yeniden başlatıldığında oluşur.",
+      "steps": [
+        "Oturumu kapatıp yeniden açın."
+      ]
+    },
+    "ERR_RECORDINGS_FAILED": {
+      "title": "Kayıtlar yüklenemedi",
+      "explanation": "Kamera kayıt listesini göndermedi.",
+      "steps": [
+        "Yenile düğmesine basın.",
+        "Sorun devam ederse oturumu kapatıp yeniden açın."
+      ]
+    },
+    "ERR_REFRESH_FAILED": {
+      "title": "Yenileme başarısız",
+      "explanation": "Kamera kayıt bulunan günlerin listesini göndermedi.",
+      "steps": [
+        "Biraz sonra tekrar deneyin."
+      ]
+    },
+    "ERR_DOWNLOAD_EMPTY": {
+      "title": "Kamera bu kayıt için video göndermedi",
+      "explanation": "Kayıt hâlâ devam ediyor veya kartta üzerine yazılmış olabilir.",
+      "steps": [
+        "Kayıt tamamlanana kadar bekleyip tekrar deneyin.",
+        "Başka bir kayıt seçin."
+      ]
+    },
+    "ERR_DOWNLOAD_FAILED": {
+      "title": "İndirme başarısız",
+      "explanation": "Kamera kaydı göndermeyi durdurdu.",
+      "steps": [
+        "Tekrar dene düğmesine basın."
+      ]
+    },
+    "ERR_DOWNLOAD_NETWORK": {
+      "title": "İndirme sırasında bağlantı kesildi",
+      "explanation": "Kameranın Wi-Fi bağlantısı kesintiye uğradı.",
+      "steps": [
+        "Tekrar dene düğmesine basın.",
+        "Kamerayı modeme yaklaştırın."
+      ]
+    },
+    "ERR_DISK_FULL": {
+      "title": "Disk dolu",
+      "explanation": "İndirme klasöründe boş alan kalmadı.",
+      "steps": [
+        "Yer açın veya Ayarlar bölümünden başka bir klasör seçin."
+      ]
+    },
+    "ERR_STORAGE_PERM": {
+      "title": "Bu klasör kullanılamıyor",
+      "explanation": "Uygulamanın bu klasöre dosya kaydetme izni yok.",
+      "steps": [
+        "Belgeler klasörü gibi size ait bir klasör seçin."
+      ]
+    },
+    "ERR_CREDENTIAL_STORE": {
+      "title": "Şifre kaydedilemedi",
+      "explanation": "Windows Kimlik Bilgileri Yöneticisi şifreyi kaydetmeyi reddetti. Bağlantınız devam ediyor.",
+      "steps": [
+        "“Bu bilgisayarda hatırla” seçeneğinin işaretini kaldırın veya Windows Kimlik Bilgileri Yöneticisi'ni kontrol edin."
+      ]
+    },
+    "ERR_HELPER_START": {
+      "title": "Kamera bağlantısı başlatılamadı",
+      "explanation": "Uygulamanın bir bölümü bu bilgisayarda çıkarılamadı veya engellendi.",
+      "steps": [
+        "TapFeed'i kapatıp yeniden açın.",
+        "Antivirüsün tapo-helper.exe dosyasını karantinaya almadığını kontrol edin."
+      ]
+    },
+    "ERR_HELPER_STOPPED": {
+      "title": "Kamera bağlantısı durdu",
+      "explanation": "Uygulamanın kamerayla iletişim kuran bölümü beklenmedik şekilde kapandı.",
+      "steps": [
+        "Oturumu kapatıp yeniden açın."
+      ]
+    },
+    "ERR_UPDATE_CHECK": {
+      "title": "Güncellemeler kontrol edilemedi",
+      "explanation": "GitHub'a ulaşılamadı.",
+      "steps": [
+        "İnternet bağlantınızı kontrol edip daha sonra tekrar deneyin."
+      ]
+    },
+    "ERR_SETTINGS": {
+      "title": "Ayarlar kaydedilemedi",
+      "explanation": "Ayar dosyası yazılamadı.",
+      "steps": [
+        "Diğer açık TapFeed örneklerini kapatıp tekrar deneyin."
+      ]
+    },
+    "ERR_UNKNOWN": {
+      "title": "Bir sorun oluştu",
+      "explanation": "Uygulama tam olarak ne olduğunu belirleyemedi.",
+      "steps": [
+        "Tekrar deneyin.",
+        "Sorun devam ederse teknik ayrıntıları kopyalayıp GitHub'da bildirin."
+      ]
+    },
+    "ERR_SCREENSHOT": {
+      "title": "Ekran görüntüsü kaydedilemedi",
+      "explanation": "Görüntü indirme klasörüne yazılamadı.",
+      "steps": [
+        "Ayarlar bölümünden indirme klasörünün mevcut olduğunu ve boş alan bulunduğunu kontrol edin."
+      ]
+    },
+    "ERR_NOTHING_PLAYING": {
+      "title": "Oynatılan görüntü yok",
+      "explanation": "Canlı görüntüyü başlatın veya bir kayıt oynatın, ardından ekran görüntüsü alın.",
+      "steps": []
+    },
+    "ERR_PTZ_UNSUPPORTED": {
+      "title": "Bu kamera döndürülemiyor",
+      "explanation": "Yatay ve dikey hareket motoru bulunmadığından hareket kontrolleri gizlenmiştir.",
+      "steps": []
+    },
+    "ERR_PTZ_MOVE": {
+      "title": "Kamera hareket etmedi",
+      "explanation": "Hareket sınırına ulaşmış veya meşgul olabilir.",
+      "steps": [
+        "Diğer yönü deneyin.",
+        "Biraz bekleyip tekrar deneyin."
+      ]
+    },
+    "ERR_PTZ_PRESET_MISSING": {
+      "title": "Kayıtlı konum artık kullanılamıyor",
+      "explanation": "Kamera bu kayıtlı konumun silindiğini veya artık geçerli olmadığını bildirdi.",
+      "steps": [
+        "Tapo uygulamasını açıp bu görüş konumunu yeniden kaydedin, ardından tekrar oturum açın."
+      ]
+    },
+    "ERR_TALK_UNSUPPORTED": {
+      "title": "Çift yönlü ses kullanılamıyor",
+      "explanation": "Bu kamera hoparlörü üzerinden konuşmayı desteklemiyor.",
+      "steps": []
+    },
+    "ERR_TALK_BUSY": {
+      "title": "Kamera hoparlörü meşgul",
+      "explanation": "Başka bir uygulama veya cihaz bu kamera üzerinden konuşuyor.",
+      "steps": [
+        "Telefonunuzdaki Tapo uygulamasını kapatıp tekrar deneyin."
+      ]
+    },
+    "ERR_TALK_FAILED": {
+      "title": "Çift yönlü ses durdu",
+      "explanation": "Kamera hoparlör bağlantısını açık tutamadı.",
+      "steps": [
+        "Oturum açma ekranında Tapo uygulaması şifrenizin girildiğinden emin olun.",
+        "Konuş düğmesine tekrar basın."
+      ]
+    },
+    "ERR_MIC_DENIED": {
+      "title": "Mikrofon izni reddedildi",
+      "explanation": "TapFeed'in kamera üzerinden konuşabilmesi için mikrofon erişimi gerekir.",
+      "steps": [
+        "Windows Ayarları, Gizlilik ve Güvenlik, Mikrofon bölümünde masaüstü uygulamalarına mikrofon erişimi izni verin.",
+        "Konuş düğmesine tekrar basın."
+      ]
+    },
+    "ERR_MIC_UNAVAILABLE": {
+      "title": "Mikrofon bulunamadı",
+      "explanation": "Windows bu bilgisayarda çalışan bir mikrofon bildirmedi.",
+      "steps": [
+        "Mikrofon takın veya açın, ardından Konuş düğmesine tekrar basın."
+      ]
+    }
+  },
+  "about": {
+    "title": "Hakkında",
+    "intro": "TapFeed, Tapo kameranızın canlı görüntüsünü gösterir ve hafıza kartındaki kayıtları incelemenizi, oynatmanızı ve kaydetmenizi sağlar.",
+    "thanksTitle": "Teşekkürler",
+    "thanksUse": "TapFeed'i kullandığınız için teşekkür ederiz.",
+    "coffee": "Projeyi beğendiniz mi? Bana bir kahve ısmarlayın!",
+    "coffeeLink": "Bana bir kahve ısmarla",
+    "bugs": "Bir hata mı buldunuz? Sorunlar sayfasını açıp New issue seçeneğine tıklayın.",
+    "bugsLink": "Hata bildir",
+    "credits": "Kamera bağlantısı: Juraj Nyíri tarafından geliştirilen pytapo. Video: mpv.",
+    "heading": "TapFeed (Önceki adı Tapo-Viewer)",
+    "palestineAlt": "Özgür Filistin"
+  },
+  "ptz": {
+    "title": "Kamerayı hareket ettir",
+    "left": "Sola döndür",
+    "right": "Sağa döndür",
+    "up": "Yukarı döndür",
+    "down": "Aşağı döndür",
+    "presets": "Kayıtlı konumlar",
+    "edge": "Kamera hareket etmedi. Hareket sınırına ulaşmış olabilir."
+  },
+  "talk": {
+    "start": "Konuş",
+    "stop": "Konuşmayı durdur",
+    "talking": "Konuşuluyor",
+    "connecting": "Bağlanıyor…",
+    "live": "Mikrofon açık"
+  }
+}

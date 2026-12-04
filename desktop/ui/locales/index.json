@@ -1,6 +1,8 @@
 {
   "default": "en",
   "languages": [
-    { "code": "en", "name": "English" }
+    { "code": "en", "name": "English" },
+    { "code": "bn", "name": "বাংলা" },
+    { "code": "tr", "name": "Türkçe" }
   ]
 }

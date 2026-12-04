@@ -3368,7 +3368,7 @@ dependencies = [
 
 [[package]]
 name = "tapfeed"
-version = "2.3.0"
+version = "2.3.1"
 dependencies = [
  "chrono",
  "libloading 0.8.9",

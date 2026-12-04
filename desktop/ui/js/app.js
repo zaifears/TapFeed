@@ -891,6 +891,61 @@ function clipLength(st) {
   return c ? c.end - c.start : st.duration || 0;
 }
 
+// Detection types
+const DETECTIONS = [
+  { name: "person", list: [6], boxes: [4, 8] },
+  { name: "vehicle", list: [8], boxes: [6] },
+  { name: "pet", list: [9, 33], boxes: [5, 11] },
+  { name: "motion", list: [2], boxes: [1, 2, 3] },
+].map((d) => ({ ...d, color: `var(--color-det-${d.name})` }));
+const listColor = (n) => DETECTIONS.find((d) => d.list.includes(n))?.color;
+const boxKind = (n) => DETECTIONS.find((d) => d.boxes.includes(n));
+
+function detectionMarks(spans, length) {
+  if (!spans || !length) return "none";
+  const stops = DETECTIONS.map(() => []);
+  for (const s of spans.split(",")) {
+    const m = /^(\d+):(\d+)-(\d+)$/.exec(s);
+    const kind = m && boxKind(Number(m[1]));
+    if (!kind) continue;
+    const a = (m[2] / 1000 / length) * 100;
+    const b = Math.max((m[3] / 1000 / length) * 100, a + 0.8);
+    stops[DETECTIONS.indexOf(kind)].push(`transparent ${a}%, ${kind.color} ${a}% ${b}%, transparent ${b}%`);
+  }
+  const layers = stops.filter((x) => x.length).map((x) => `linear-gradient(to right, ${x.join(", ")})`);
+  return layers.length ? layers.join(", ") : "none";
+}
+
+function boxStyle() {
+  const style = {};
+  const css = getComputedStyle(document.documentElement);
+  for (const d of DETECTIONS) {
+    const hex = css.getPropertyValue(`--color-det-${d.name}`).trim();
+    const [r, g, b] = [1, 3, 5].map((i) => hex.slice(i, i + 2));
+    for (const n of d.boxes) style[n] = [typeName(d.list[0]), `&H${b}${g}${r}&`];
+  }
+  return style;
+}
+
+// refresh for a clip that is still downloading, without blocking player polling
+let detectionsAt = 0;
+let detectionsBusy = false;
+async function refreshDetections(st, now = false) {
+  if (st.mode !== "clip" || !st.path) return;
+  const pathChanged = !state.detections || state.detections.path !== st.path;
+  if (!now && !pathChanged && (detectionsBusy || Date.now() - detectionsAt < 2000)) return;
+  detectionsAt = Date.now();
+  detectionsBusy = true;
+  try {
+    const style = state.showBoxes ? boxStyle() : null;
+    const spans = await invoke("clip_detections", { path: st.path, style }).catch(() => "");
+    state.detections = { path: st.path, spans };
+    if (state.status && state.status.path === st.path) renderPlayer(state.status);
+  } finally {
+    detectionsBusy = false;
+  }
+}
+
 let playingPath = null;
 function renderPlayer(st) {
   const controls = $("controls");
@@ -942,6 +997,9 @@ function renderPlayer(st) {
   if (clip && !state.seeking && length) $("seek").value = Math.round(((st.position || 0) / length) * 1000);
   $("seek").style.setProperty("--played", `${$("seek").value / 10}%`);
   $("seek").style.setProperty("--loaded", `${downloadedPart(st) * 100}%`);
+  const det = state.detections;
+  $("seek").style.setProperty("--marks", clip && det && det.path === st.path ? detectionMarks(det.spans, length) : "none");
+  $("btnBoxes").setAttribute("aria-pressed", String(!!state.showBoxes));
 
   // Message shown in the video box whenever the picture is not
   const msg = $("videoMsgText");
@@ -1003,6 +1061,7 @@ async function pollPlayer() {
     try {
       state.status = await invoke("player_status");
       renderPlayer(state.status);
+      refreshDetections(state.status);
     } catch {
       /* keep polling */
     }
@@ -1332,8 +1391,9 @@ function renderClips() {
       const icons = el("span", "clip-icons");
       const types = clipTypes(c);
       for (const n of types) {
-        const i = el("span", n === 2 ? "clip-icon clip-icon--motion" : "clip-icon");
+        const i = el("span", "clip-icon");
         i.title = typeName(n);
+        if (listColor(n)) i.style.color = listColor(n);
         i.append(svg(ICONS[n] || OTHER_ICON));
         icons.append(i);
       }
@@ -1531,15 +1591,30 @@ $("btnClearProblems").addEventListener("click", () => {
 });
 
 // ---------------------------------------------------------------- settings
+function renderLanguageControls() {
+  const langs = languageList();
+  const cur = languageCode();
+  for (const id of ["language", "loginLanguage"]) {
+    const sel = $(id);
+    if (!sel) continue;
+    sel.replaceChildren(...langs.map((l) => {
+      const o = el("option", null, l.name);
+      o.value = l.code;
+      return o;
+    }));
+    sel.value = cur;
+  }
+  const translated = t("settings.language");
+  const label = cur !== "en" && translated && translated !== "Language"
+    ? `${translated} / Language`
+    : "Language";
+  if ($("sLangLabel")) $("sLangLabel").textContent = label;
+  if ($("loginLangLabel")) $("loginLangLabel").textContent = label;
+}
+
 async function renderSettings() {
   const cfg = await invoke("settings_get").catch(() => ({}));
-  const sel = $("language");
-  sel.replaceChildren(...languageList().map((l) => {
-    const o = el("option", null, l.name);
-    o.value = l.code;
-    return o;
-  }));
-  sel.value = languageCode();
+  renderLanguageControls();
   state.micId = cfg.talk_mic_id || "";
   renderMicPicker();
   $("sFolder").textContent = await invoke("output_dir").catch(() => "");
@@ -1612,18 +1687,40 @@ $("micDevice").addEventListener("change", (e) => {
   invoke("settings_set", { patch: { talk_mic_id: state.micId } }).catch(() => {});
 });
 
-$("language").addEventListener("change", async (e) => {
-  const code = await setLanguage(e.target.value);
+async function onLanguageChange(next) {
+  const code = await setLanguage(next);
   await invoke("settings_set", { patch: { language: code } }).catch(() => {});
+  renderLanguageControls();
+  document.querySelectorAll("[data-reveal]").forEach((b) => {
+    const input = $(b.dataset.reveal);
+    if (input) b.textContent = t(input.type === "text" ? "login.hide" : "login.show");
+  });
   renderCalendar();
-  if (state.connected) renderClips();
+  if (state.connected) {
+    renderFilter();
+    renderClips();
+  }
   renderSettings();
   renderQuality();
+  renderPtz();
   renderTalk();
+  renderDownloads();
+  renderProblems();
   showShell(state.connected);
   if (state.selected) $("clipsTitle").textContent = fmtDay(fromIso(state.selected));
-});
+  if (state.status) {
+    renderPlayer(state.status);
+    refreshDetections(state.status, true);
+  }
+}
+$("language").addEventListener("change", (e) => onLanguageChange(e.target.value));
+$("loginLanguage").addEventListener("change", (e) => onLanguageChange(e.target.value));
 $("btnLocales").addEventListener("click", () => invoke("open_locales_folder"));
+$("btnBoxes").addEventListener("click", () => {
+  state.showBoxes = !state.showBoxes;
+  invoke("settings_set", { patch: { show_detection_boxes: state.showBoxes } }).catch(() => {});
+  if (state.status) refreshDetections(state.status, true).then(() => renderPlayer(state.status));
+});
 $("checkUpdates").addEventListener("change", (e) => invoke("settings_set", { patch: { check_updates: e.target.checked } }));
 $("btnDataFolder").addEventListener("click", async () => {
   const info = await invoke("app_info");
@@ -1682,8 +1779,10 @@ async function boot() {
   const cfg = await invoke("settings_get").catch(() => ({}));
   await initI18n(cfg.language || "en");
   apply(document);
+  renderLanguageControls();
   state.quality = cfg.live_stream_quality === "SD" ? "SD" : "HD";
   state.micId = cfg.talk_mic_id || "";
+  state.showBoxes = cfg.show_detection_boxes !== false;
   renderQuality();
   loadProblems();
   renderProblemCount();

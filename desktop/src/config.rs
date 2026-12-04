@@ -22,6 +22,7 @@ fn defaults() -> Map<String, Value> {
         "skipped_version": "",
         "login_method": "",
         "talk_mic_id": "",
+        "show_detection_boxes": true,
     });
     v.as_object().cloned().unwrap()
 }
