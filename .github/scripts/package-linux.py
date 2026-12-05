@@ -92,8 +92,9 @@ def main() -> None:
         f"Priority: optional\n"
         f"Architecture: {deb_arch(arch)}\n"
         f"Installed-Size: {installed_kb}\n"
-        f"Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libmpv2 | libmpv1, libsecret-1-0, libx11-6\n"
-        f"Maintainer: zaifears <https://github.com/zaifears/TapFeed>\n"
+        f"Depends: libwebkit2gtk-4.1-0, libgtk-3-0, libmpv2 | libmpv1, libsecret-1-0, libx11-6, xdg-utils\n"
+        f"Recommends: gnome-keyring | kwalletmanager\n"
+        f"Maintainer: zaifears <alshahoriar.hossain@gmail.com>\n"
         f"Homepage: https://github.com/zaifears/TapFeed\n"
         f"Description: Watch a Tapo camera live and browse its SD card recordings\n"
         f" TapFeed connects locally to TP-Link Tapo cameras for low-latency RTSP live\n"
@@ -104,7 +105,7 @@ def main() -> None:
     os.chmod(debian_dir / "control", 0o644)
 
     deb_out = dist_dir / f"TapFeed-{version}-linux-{arch}.deb"
-    subprocess.run(["dpkg-deb", "--build", "--root-owner-group", str(pkg_root), str(deb_out)], check=True)
+    subprocess.run(["dpkg-deb", "-Zxz", "--build", "--root-owner-group", str(pkg_root), str(deb_out)], check=True)
     print(f"Created {deb_out} ({deb_out.stat().st_size / 1e6:.1f} MB)")
 
     # --------------------------------------------------------------- 2. .tar.gz
@@ -117,9 +118,16 @@ def main() -> None:
     shutil.copy2(ROOT / "assets" / "tapfeed-512.png", tar_stage / "tapfeed.png")
     (tar_stage / "README.txt").write_text(PORTABLE_README, encoding="utf-8")
 
+    def normalize_owner(ti: tarfile.TarInfo) -> tarfile.TarInfo:
+        ti.uid = 0
+        ti.gid = 0
+        ti.uname = "root"
+        ti.gname = "root"
+        return ti
+
     tar_out = dist_dir / f"{tar_folder}.tar.gz"
     with tarfile.open(tar_out, "w:gz") as tf:
-        tf.add(tar_stage, arcname=tar_folder)
+        tf.add(tar_stage, arcname=tar_folder, filter=normalize_owner)
     print(f"Created {tar_out} ({tar_out.stat().st_size / 1e6:.1f} MB)")
 
 

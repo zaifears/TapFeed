@@ -205,7 +205,7 @@ fn extract_helper_unix<R: std::io::Read + std::io::Seek>(
             let mut out_file = std::fs::File::create(&out_path).map_err(|e| e.to_string())?;
             std::io::copy(&mut entry, &mut out_file).map_err(|e| e.to_string())?;
             if let Some(mode) = entry.unix_mode() {
-                let perm = mode & 0o7777;
+                let perm = mode & 0o777;
                 if perm != 0 {
                     let _ = std::fs::set_permissions(&out_path, std::fs::Permissions::from_mode(perm));
                 }
@@ -214,8 +214,25 @@ fn extract_helper_unix<R: std::io::Read + std::io::Seek>(
     }
     // Create symlinks after all target directories/files exist.
     for (link_path, target) in symlinks {
-        if Path::new(&target).is_absolute() {
+        let target_path = Path::new(&target);
+        if target_path.is_absolute() {
             return Err(format!("refusing absolute symlink in helper archive: {target}"));
+        }
+        // Verify normalized symlink target stays within `dir`.
+        let base = link_path.parent().unwrap_or(dir);
+        let mut depth: i32 = 0;
+        if let Ok(rel_base) = base.strip_prefix(dir) {
+            depth = rel_base.components().count() as i32;
+        }
+        for comp in target_path.components() {
+            match comp {
+                std::path::Component::ParentDir => depth -= 1,
+                std::path::Component::Normal(_) => depth += 1,
+                _ => {}
+            }
+            if depth < 0 {
+                return Err(format!("refusing escaping symlink in helper archive: {target}"));
+            }
         }
         if let Some(parent) = link_path.parent() {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -228,6 +245,8 @@ fn extract_helper_unix<R: std::io::Read + std::io::Seek>(
 
 /// Unpack the frozen Python helper once per version; returns its exe.
 pub fn helper_exe() -> Result<PathBuf, String> {
+    static UNPACK_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _guard = UNPACK_LOCK.lock().unwrap();
     let dir = runtime_dir(env!("HELPER_HASH")).join("helper");
     let exe = dir.join(HELPER_BIN);
     let done = dir.join(".complete");

@@ -255,18 +255,41 @@ fn shell_open(target: &str, args: Option<&str>) {
     }
 }
 
+/// Start a helper program and reap it when it exits, so none is left as a zombie.
+#[cfg(not(target_os = "windows"))]
+fn spawn_reaped(mut cmd: std::process::Command) {
+    if let Ok(mut child) = cmd.spawn() {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
+}
+
 #[cfg(target_os = "macos")]
 fn shell_open(target: &str, args: Option<&str>) {
     let mut cmd = std::process::Command::new("open");
     if let Some(flag) = args {
         cmd.arg(flag);
     }
-    let _ = cmd.arg(target).spawn();
+    spawn_reaped({
+        cmd.arg(target);
+        cmd
+    });
 }
+
+/// Set when TapFeed itself forced `GDK_BACKEND=x11`, so programs it starts do not inherit it.
+#[cfg(target_os = "linux")]
+static FORCED_X11: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn shell_open(target: &str, _args: Option<&str>) {
-    let _ = std::process::Command::new("xdg-open").arg(target).spawn();
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(target);
+    #[cfg(target_os = "linux")]
+    if FORCED_X11.load(std::sync::atomic::Ordering::Relaxed) {
+        cmd.env_remove("GDK_BACKEND");
+    }
+    spawn_reaped(cmd);
 }
 
 fn emit_downloads(handle: &AppHandle) {
@@ -573,7 +596,6 @@ async fn talk_stop(app: State<'_, App>) -> Res<Value> {
 
 fn window_geo(window: &WebviewWindow) -> Res<video_host::WindowGeo> {
     let scale = window.scale_factor().unwrap_or(1.0);
-    let inner_h = window.inner_size().map(|s| s.height).unwrap_or(800);
     let raw = window
         .window_handle()
         .map_err(|e| err("ERR_PLAYER_START", e.to_string()))?
@@ -583,9 +605,38 @@ fn window_geo(window: &WebviewWindow) -> Res<video_host::WindowGeo> {
         RawWindowHandle::AppKit(h) => h.ns_view.as_ptr() as isize,
         RawWindowHandle::Xlib(h) => h.window as isize,
         RawWindowHandle::Xcb(h) => h.window.get() as isize,
-        _ => return Err(err("ERR_PLAYER_START", "unsupported window backend (on Wayland, run with GDK_BACKEND=x11)")),
+        _ => return Err(err("ERR_PLAYER_START", "unsupported window backend (TapFeed needs X11 or XWayland on Linux)")),
     };
-    Ok(video_host::WindowGeo { parent, scale, inner_h })
+    Ok(video_host::WindowGeo { parent, scale })
+}
+
+/// Load libmpv and start the player drawing into `hwnd`; keeps it in the app state.
+fn start_player(handle: AppHandle, hwnd: isize) -> Res<()> {
+    let app = handle.state::<App>();
+    let made = runtime::libmpv().and_then(|dll| Mpv::new(&dll, hwnd));
+    match made {
+        Ok(p) => {
+            let cfg = config::load();
+            let vol = cfg.get("live_stream_volume").and_then(Value::as_i64).unwrap_or(50);
+            let muted = cfg.get("live_stream_muted").and_then(Value::as_bool).unwrap_or(true);
+            let _ = p.set("volume", &vol.to_string());
+            let _ = p.set("mute", if muted { "yes" } else { "no" });
+            // Pointer moves and double-clicks over the picture never reach the page.
+            let input = handle.clone();
+            p.on_input(move |what| {
+                let _ = input.emit("video_input", what);
+            });
+            let steady = handle.clone();
+            std::thread::spawn(move || steady_live(steady));
+            *app.player.lock().unwrap() = Some(p);
+            Ok(())
+        }
+        Err(e) => {
+            applog::write(&format!("video player failed to start: {e}"));
+            *app.player_error.lock().unwrap() = Some(e.clone());
+            Err(err("ERR_PLAYER_START", e))
+        }
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -627,30 +678,20 @@ fn set_video_rect(window: WebviewWindow, app: State<App>, x: i32, y: i32, w: i32
     #[cfg(not(target_os = "macos"))]
     let hwnd = video_host::create(geo, x, y, w, h).map_err(|e| err("ERR_PLAYER_START", e))?;
     *host = Some(hwnd);
-    let made = runtime::libmpv().and_then(|dll| Mpv::new(&dll, hwnd));
-    match made {
-        Ok(p) => {
-            let cfg = config::load();
-            let vol = cfg.get("live_stream_volume").and_then(Value::as_i64).unwrap_or(50);
-            let muted = cfg.get("live_stream_muted").and_then(Value::as_bool).unwrap_or(true);
-            let _ = p.set("volume", &vol.to_string());
-            let _ = p.set("mute", if muted { "yes" } else { "no" });
-            // Pointer moves and double-clicks over the picture never reach the page.
-            let handle = window.app_handle().clone();
-            p.on_input(move |what| {
-                let _ = handle.emit("video_input", what);
-            });
-            let steady = window.app_handle().clone();
-            std::thread::spawn(move || steady_live(steady));
-            *app.player.lock().unwrap() = Some(p);
-            Ok(())
-        }
-        Err(e) => {
-            applog::write(&format!("video player failed to start: {e}"));
-            *app.player_error.lock().unwrap() = Some(e.clone());
-            Err(err("ERR_PLAYER_START", e))
-        }
+    drop(host);
+    let handle = window.app_handle().clone();
+    // mpv's Cocoa video output waits on the main thread, and this command runs on it:
+    // starting the player here would deadlock, so macOS starts it from a worker thread.
+    // The page already waits for the player to become ready.
+    #[cfg(target_os = "macos")]
+    {
+        std::thread::spawn(move || {
+            let _ = start_player(handle, hwnd);
+        });
+        Ok(())
     }
+    #[cfg(not(target_os = "macos"))]
+    start_player(handle, hwnd)
 }
 
 /// Hide the native video window while another page or a dialog is showing.
@@ -1746,8 +1787,10 @@ fn main() {
     // and XInitThreads() must run before GTK opens its display.
     #[cfg(target_os = "linux")]
     {
-        if std::env::var_os("GDK_BACKEND").is_none() {
+        // Only when an X server (or XWayland) exists; forcing it without one would stop GTK.
+        if std::env::var_os("GDK_BACKEND").is_none() && std::env::var_os("DISPLAY").is_some() {
             std::env::set_var("GDK_BACKEND", "x11");
+            FORCED_X11.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         video_host::init_threads();
     }

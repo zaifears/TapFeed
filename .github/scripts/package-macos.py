@@ -72,16 +72,20 @@ def resolve_dep(dep: str, parent: Path, search_dirs: list[Path]) -> Path:
     raise FileNotFoundError(f"Could not resolve dylib dependency {dep} (needed by {parent})")
 
 
-def bundle_libmpv(root_mpv: Path, frameworks_dir: Path, search_dirs: list[Path]) -> None:
+def bundle_libmpv(root_mpv: Path, frameworks_dir: Path, search_dirs: list[Path], arch: str) -> str:
     frameworks_dir.mkdir(parents=True, exist_ok=True)
     # Map resolved source path -> destination filename inside Frameworks
     copied: dict[Path, str] = {}
+    used_names: dict[str, Path] = {}
     queue: list[tuple[Path, str]] = [(root_mpv.resolve(), "libmpv.2.dylib")]
 
     while queue:
         src, dst_name = queue.pop(0)
         if src in copied:
             continue
+        if dst_name in used_names and used_names[dst_name] != src:
+            raise RuntimeError(f"Dylib basename collision: {dst_name} ({used_names[dst_name]} vs {src})")
+        used_names[dst_name] = src
         copied[src] = dst_name
         dst = frameworks_dir / dst_name
         shutil.copy2(src, dst)
@@ -110,12 +114,26 @@ def bundle_libmpv(root_mpv: Path, frameworks_dir: Path, search_dirs: list[Path])
             target_name = copied[dep_real]
             run(["install_name_tool", "-change", dep, f"@loader_path/{target_name}", str(dst)])
 
-    # Strict audit: zero /opt/homebrew, /usr/local, or @rpath references allowed
+    # Strict audit: zero external paths, matching arch, and detect highest minos
+    max_minos = (11, 0)
     for dst in sorted(frameworks_dir.glob("*.dylib")):
+        archs = run(["lipo", "-archs", str(dst)]).split()
+        if arch not in archs:
+            raise RuntimeError(f"Architecture mismatch in {dst.name}: expected {arch}, got {archs}")
         for dep in otool_deps(dst):
             if dep.startswith(("/opt/homebrew", "/usr/local", "@rpath")):
                 raise RuntimeError(f"Unrewritten external dependency in {dst.name}: {dep}")
-    print(f"Bundled {len(copied)} dylibs into {frameworks_dir}")
+        vtool = subprocess.run(["vtool", "-show-build", str(dst)], capture_output=True, text=True)
+        for line in vtool.stdout.splitlines():
+            s = line.strip()
+            if s.startswith("minos "):
+                parts = s.split()[1].split(".")
+                ver = (int(parts[0]), int(parts[1]) if len(parts) > 1 else 0)
+                if ver > max_minos:
+                    max_minos = ver
+    minos_str = f"{max_minos[0]}.{max_minos[1]}"
+    print(f"Bundled {len(copied)} {arch} dylibs into {frameworks_dir} (minos={minos_str})")
+    return minos_str
 
 
 def main() -> None:
@@ -142,32 +160,14 @@ def main() -> None:
     exe_dst = macos_dir / "TapFeed"
     shutil.copy2(exe_src, exe_dst)
     os.chmod(exe_dst, 0o755)
+    exe_archs = run(["lipo", "-archs", str(exe_dst)]).split()
+    if arch not in exe_archs:
+        raise RuntimeError(f"Architecture mismatch in TapFeed binary: expected {arch}, got {exe_archs}")
 
     # 2. Icon (.icns)
     make_icns(ROOT / "assets" / "tapfeed-1024.png", res_dir / "TapFeed.icns", work)
 
-    # 3. Info.plist (includes Microphone + Local Network descriptions for macOS TCC)
-    short_ver = version.split("-", 1)[0]
-    info = {
-        "CFBundleName": "TapFeed",
-        "CFBundleDisplayName": "TapFeed",
-        "CFBundleIdentifier": "com.zaifears.tapfeed",
-        "CFBundleVersion": short_ver,
-        "CFBundleShortVersionString": version,
-        "CFBundlePackageType": "APPL",
-        "CFBundleSignature": "????",
-        "CFBundleExecutable": "TapFeed",
-        "CFBundleIconFile": "TapFeed.icns",
-        "LSMinimumSystemVersion": "11.0",
-        "NSHighResolutionCapable": True,
-        "NSSupportsAutomaticGraphicsSwitching": True,
-        "NSMicrophoneUsageDescription": "TapFeed uses the microphone for two-way Talk audio with cameras that have a speaker.",
-        "NSLocalNetworkUsageDescription": "TapFeed connects to your Tapo camera on your local network.",
-    }
-    with open(contents / "Info.plist", "wb") as f:
-        plistlib.dump(info, f)
-
-    # 4. Bundle libmpv.2.dylib + transitive Homebrew dylibs
+    # 3. Bundle libmpv.2.dylib + transitive Homebrew dylibs (determines actual minos)
     brew_prefix = Path(run(["brew", "--prefix"]))
     mpv_prefix = Path(run(["brew", "--prefix", "mpv"]))
     mpv_dylib = mpv_prefix / "lib" / "libmpv.2.dylib"
@@ -179,7 +179,28 @@ def main() -> None:
     search_dirs = [mpv_prefix / "lib", brew_prefix / "lib"]
     for opt_lib in (brew_prefix / "opt").glob("*/lib"):
         search_dirs.append(opt_lib)
-    bundle_libmpv(mpv_dylib, fw_dir, search_dirs)
+    minos = bundle_libmpv(mpv_dylib, fw_dir, search_dirs, arch)
+
+    # 4. Info.plist (includes Microphone + Local Network descriptions for macOS TCC)
+    short_ver = version.split("-", 1)[0]
+    info = {
+        "CFBundleName": "TapFeed",
+        "CFBundleDisplayName": "TapFeed",
+        "CFBundleIdentifier": "com.zaifears.tapfeed",
+        "CFBundleVersion": short_ver,
+        "CFBundleShortVersionString": version,
+        "CFBundlePackageType": "APPL",
+        "CFBundleSignature": "????",
+        "CFBundleExecutable": "TapFeed",
+        "CFBundleIconFile": "TapFeed.icns",
+        "LSMinimumSystemVersion": minos,
+        "NSHighResolutionCapable": True,
+        "NSSupportsAutomaticGraphicsSwitching": True,
+        "NSMicrophoneUsageDescription": "TapFeed uses the microphone for two-way Talk audio with cameras that have a speaker.",
+        "NSLocalNetworkUsageDescription": "TapFeed connects to your Tapo camera on your local network.",
+    }
+    with open(contents / "Info.plist", "wb") as f:
+        plistlib.dump(info, f)
 
     # 5. Ad-hoc sign every dylib, executable, and the .app bundle (mandatory on Apple Silicon)
     for dylib in sorted(fw_dir.glob("*.dylib")):

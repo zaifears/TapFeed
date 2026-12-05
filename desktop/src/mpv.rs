@@ -111,6 +111,22 @@ pub fn redact(line: &str) -> String {
     out
 }
 
+/// libmpv requires `LC_NUMERIC=C`. GTK calls `setlocale(LC_ALL, "")`, which in a comma-decimal
+/// language (German, French, Russian, ...) breaks mpv's number options such as `0.5`.
+#[cfg(unix)]
+fn set_numeric_locale_c() {
+    #[cfg(target_os = "macos")]
+    const LC_NUMERIC: c_int = 4;
+    #[cfg(not(target_os = "macos"))]
+    const LC_NUMERIC: c_int = 1;
+    extern "C" {
+        fn setlocale(category: c_int, locale: *const c_char) -> *mut c_char;
+    }
+    unsafe {
+        setlocale(LC_NUMERIC, b"C\0".as_ptr() as *const c_char);
+    }
+}
+
 fn cstr(s: &str) -> CString {
     CString::new(s).unwrap_or_else(|_| CString::new("").unwrap())
 }
@@ -149,6 +165,8 @@ impl Mpv {
                 request_log_messages: sym!("mpv_request_log_messages"),
             };
 
+            #[cfg(unix)]
+            set_numeric_locale_c();
             let handle = (api.create)();
             if handle.is_null() {
                 return Err("mpv_create failed".into());
@@ -174,6 +192,7 @@ impl Mpv {
                 ("network-timeout", "8"),
                 ("terminal", "no"),
             ];
+            // gpu-next needs Vulkan/libplacebo, which many Linux drivers lack; plain gpu works everywhere.
             let vo = if cfg!(target_os = "linux") { "gpu" } else { "gpu-next" };
             let picture = [
                 // A clip stays on its last frame at the end.

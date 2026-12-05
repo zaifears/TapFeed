@@ -4,6 +4,7 @@
 //! - Linux: freedesktop.org Secret Service (`libsecret-1.so.0` — GNOME Keyring / KDE Wallet)
 
 const SERVICE: &str = "TapFeed";
+#[cfg(target_os = "windows")]
 const OLD_SERVICE: &str = "Tapo-Viewer";
 
 pub fn account(kind: &str, host: &str, user: &str) -> String {
@@ -132,7 +133,7 @@ mod imp {
 // ===========================================================================
 #[cfg(target_os = "macos")]
 mod imp {
-    use super::{OLD_SERVICE, SERVICE};
+    use super::SERVICE;
     use std::ffi::{c_char, c_void};
     use std::ptr::{null, null_mut};
 
@@ -230,14 +231,7 @@ mod imp {
     }
 
     pub fn load(account: &str) -> Option<String> {
-        if let Some(pw) = find(SERVICE, account) {
-            return Some(pw);
-        }
-        if let Some(pw) = find(OLD_SERVICE, account) {
-            let _ = save(account, &pw);
-            return Some(pw);
-        }
-        None
+        find(SERVICE, account)
     }
 
     pub fn save(account: &str, password: &str) -> Result<(), String> {
@@ -287,7 +281,6 @@ mod imp {
 
     pub fn remove(account: &str) {
         delete_one(SERVICE, account);
-        delete_one(OLD_SERVICE, account);
     }
 }
 
@@ -296,7 +289,7 @@ mod imp {
 // ===========================================================================
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 mod imp {
-    use super::{OLD_SERVICE, SERVICE};
+    use super::SERVICE;
     use std::ffi::{c_char, c_int, c_uint, c_void, CStr, CString};
     use std::ptr::{null, null_mut};
     use std::sync::OnceLock;
@@ -430,8 +423,8 @@ mod imp {
         .as_ref()
     }
 
-    fn cstr(s: &str) -> CString {
-        CString::new(s).unwrap_or_else(|_| CString::new("").unwrap())
+    fn cstr(s: &str) -> Option<CString> {
+        CString::new(s).ok()
     }
 
     unsafe fn with_attrs<T>(
@@ -439,17 +432,17 @@ mod imp {
         service: &str,
         account: &str,
         f: impl FnOnce(*mut c_void) -> T,
-    ) -> T {
-        let k_srv = cstr("service");
-        let v_srv = cstr(service);
-        let k_acc = cstr("account");
-        let v_acc = cstr(account);
+    ) -> Option<T> {
+        let k_srv = cstr("service")?;
+        let v_srv = cstr(service)?;
+        let k_acc = cstr("account")?;
+        let v_acc = cstr(account)?;
         let table = (lib.hash_new)(lib.str_hash, lib.str_equal);
         (lib.hash_insert)(table, k_srv.as_ptr() as *mut c_void, v_srv.as_ptr() as *mut c_void);
         (lib.hash_insert)(table, k_acc.as_ptr() as *mut c_void, v_acc.as_ptr() as *mut c_void);
         let res = f(table);
         (lib.hash_unref)(table);
-        res
+        Some(res)
     }
 
     fn lookup(service: &str, account: &str) -> Option<String> {
@@ -468,27 +461,20 @@ mod imp {
                 let out = CStr::from_ptr(ptr).to_string_lossy().into_owned();
                 (lib.password_free)(ptr);
                 Some(out)
-            })
+            })?
         }
     }
 
     pub fn load(account: &str) -> Option<String> {
-        if let Some(pw) = lookup(SERVICE, account) {
-            return Some(pw);
-        }
-        if let Some(pw) = lookup(OLD_SERVICE, account) {
-            let _ = save(account, &pw);
-            return Some(pw);
-        }
-        None
+        lookup(SERVICE, account)
     }
 
     pub fn save(account: &str, password: &str) -> Result<(), String> {
         let lib = api().ok_or_else(|| "libsecret-1.so.0 not available for saving passwords".to_string())?;
-        let label = cstr(&format!("{SERVICE}/{account}"));
-        let pw = cstr(password);
+        let label = cstr(&format!("{SERVICE}/{account}")).ok_or_else(|| "account contains NUL byte".to_string())?;
+        let pw = cstr(password).ok_or_else(|| "password contains NUL byte".to_string())?;
         // SECRET_COLLECTION_DEFAULT = "default"
-        let collection = cstr("default");
+        let collection = cstr("default").unwrap();
         unsafe {
             with_attrs(lib, SERVICE, account, |attrs| {
                 let mut err: *mut GError = null_mut();
@@ -515,21 +501,20 @@ mod imp {
                 }
                 Ok(())
             })
+            .ok_or_else(|| "account contains NUL byte".to_string())?
         }
     }
 
     pub fn remove(account: &str) {
         let Some(lib) = api() else { return };
-        for srv in [SERVICE, OLD_SERVICE] {
-            unsafe {
-                with_attrs(lib, srv, account, |attrs| {
-                    let mut err: *mut GError = null_mut();
-                    let _ = (lib.clearv_sync)(&SCHEMA, attrs, null_mut(), &mut err);
-                    if !err.is_null() {
-                        (lib.error_free)(err);
-                    }
-                });
-            }
+        unsafe {
+            let _ = with_attrs(lib, SERVICE, account, |attrs| {
+                let mut err: *mut GError = null_mut();
+                let _ = (lib.clearv_sync)(&SCHEMA, attrs, null_mut(), &mut err);
+                if !err.is_null() {
+                    (lib.error_free)(err);
+                }
+            });
         }
     }
 }

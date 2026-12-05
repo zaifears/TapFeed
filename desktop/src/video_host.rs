@@ -8,8 +8,6 @@ pub struct WindowGeo {
     pub parent: isize,
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub scale: f64,
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    pub inner_h: u32,
 }
 
 /// Must run at process start before GTK initializes X11 on Linux; no-op elsewhere.
@@ -204,6 +202,12 @@ mod imp {
         static kCGColorBlack: *const c_void;
     }
 
+    // Structs larger than 16 bytes come back through a hidden pointer on Intel Macs.
+    #[cfg(target_arch = "x86_64")]
+    extern "C" {
+        fn objc_msgSend_stret();
+    }
+
     unsafe extern "C" fn hit_test_nil(_self: Id, _cmd: Sel, _point: NSPoint) -> Id {
         null_mut()
     }
@@ -232,6 +236,29 @@ mod imp {
         }) as Class
     }
 
+    unsafe fn is_flipped(parent: Id) -> bool {
+        let f: unsafe extern "C" fn(Id, Sel) -> Bool = std::mem::transmute(objc_msgSend as *const ());
+        from_bool(f(parent, sel_registerName(b"isFlipped\0".as_ptr() as *const c_char)))
+    }
+
+    /// Height of the parent view in points, read on the UI thread when the frame is applied
+    /// (a value passed in from another thread could be stale after a resize).
+    unsafe fn parent_height(parent: Id) -> f64 {
+        let sel = sel_registerName(b"bounds\0".as_ptr() as *const c_char);
+        #[cfg(target_arch = "x86_64")]
+        {
+            let mut out = std::mem::MaybeUninit::<NSRect>::uninit();
+            let f: unsafe extern "C" fn(*mut NSRect, Id, Sel) = std::mem::transmute(objc_msgSend_stret as *const ());
+            f(out.as_mut_ptr(), parent, sel);
+            out.assume_init().size.height
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            let f: unsafe extern "C" fn(Id, Sel) -> NSRect = std::mem::transmute(objc_msgSend as *const ());
+            f(parent, sel).size.height
+        }
+    }
+
     unsafe fn to_ns_rect(geo: WindowGeo, x: i32, y: i32, w: i32, h: i32) -> NSRect {
         let scale = if geo.scale > 0.0 { geo.scale } else { 1.0 };
         let lx = f64::from(x) / scale;
@@ -239,17 +266,10 @@ mod imp {
         let lw = (f64::from(w.max(1)) / scale).max(1.0);
         let lh = (f64::from(h.max(1)) / scale).max(1.0);
 
-        let is_flipped_fn: unsafe extern "C" fn(Id, Sel) -> Bool =
-            std::mem::transmute(objc_msgSend as *const ());
-        let flipped = from_bool(is_flipped_fn(
-            geo.parent as Id,
-            sel_registerName(b"isFlipped\0".as_ptr() as *const c_char),
-        ));
-        let ly = if flipped {
+        let ly = if is_flipped(geo.parent as Id) {
             ly_top
         } else {
-            let parent_h = f64::from(geo.inner_h) / scale;
-            (parent_h - ly_top - lh).max(0.0)
+            (parent_height(geo.parent as Id) - ly_top - lh).max(0.0)
         };
         NSRect {
             origin: NSPoint { x: lx, y: ly },
@@ -287,7 +307,10 @@ mod imp {
             }
 
             set_bool_fn(view, sel_registerName(b"setWantsLayer:\0".as_ptr() as *const c_char), to_bool(true));
-            set_usize_fn(view, sel_registerName(b"setAutoresizingMask:\0".as_ptr() as *const c_char), 0);
+            // Keep the left and top margins fixed if the window is resized before the page
+            // reports the new position: NSViewMaxXMargin (4) + the margin facing the top edge.
+            let mask: usize = if is_flipped(parent) { 4 | 16 } else { 4 | 8 };
+            set_usize_fn(view, sel_registerName(b"setAutoresizingMask:\0".as_ptr() as *const c_char), mask);
             // Hidden until playback is active, matching Windows.
             set_bool_fn(view, sel_registerName(b"setHidden:\0".as_ptr() as *const c_char), to_bool(true));
 
@@ -347,7 +370,26 @@ mod imp {
     use super::WindowGeo;
     use std::ffi::{c_char, c_int, c_uint, c_ulong, c_void};
     use std::ptr::null;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Mutex, OnceLock};
+
+    type ErrHandler = unsafe extern "C" fn(*mut c_void, *mut c_void) -> c_int;
+    /// Our private X connection, and the handler that was installed before ours (GTK's).
+    static OUR_DPY: AtomicUsize = AtomicUsize::new(0);
+    static PREV_HANDLER: AtomicUsize = AtomicUsize::new(0);
+
+    /// Xlib's default handler ends the whole process on any X error. An error on our own
+    /// connection (a video window that is already gone) must not do that; errors on any other
+    /// connection go to the handler GTK installed.
+    unsafe extern "C" fn on_x_error(dpy: *mut c_void, event: *mut c_void) -> c_int {
+        if dpy as usize == OUR_DPY.load(Ordering::Relaxed) {
+            return 0;
+        }
+        match PREV_HANDLER.load(Ordering::Relaxed) {
+            0 => 0,
+            prev => std::mem::transmute::<usize, ErrHandler>(prev)(dpy, event),
+        }
+    }
 
     struct X11 {
         _lib: libloading::Library,
@@ -367,7 +409,7 @@ mod imp {
         raise: unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int,
         map_raised: unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int,
         unmap: unsafe extern "C" fn(*mut c_void, c_ulong) -> c_int,
-        flush: unsafe extern "C" fn(*mut c_void) -> c_int,
+        sync: unsafe extern "C" fn(*mut c_void, c_int) -> c_int,
     }
 
     unsafe impl Send for X11 {}
@@ -396,12 +438,17 @@ mod imp {
             let raise = *lib.get(b"XRaiseWindow\0").map_err(|e| e.to_string())?;
             let map_raised = *lib.get(b"XMapRaised\0").map_err(|e| e.to_string())?;
             let unmap = *lib.get(b"XUnmapWindow\0").map_err(|e| e.to_string())?;
-            let flush = *lib.get(b"XFlush\0").map_err(|e| e.to_string())?;
+            let sync = *lib.get(b"XSync\0").map_err(|e| e.to_string())?;
+            let set_handler: unsafe extern "C" fn(Option<ErrHandler>) -> Option<ErrHandler> =
+                *lib.get(b"XSetErrorHandler\0").map_err(|e| e.to_string())?;
 
             let dpy = open_display(null());
             if dpy.is_null() {
                 return Err("XOpenDisplay failed (ensure DISPLAY / XWayland is available)".into());
             }
+            OUR_DPY.store(dpy as usize, Ordering::Relaxed);
+            let prev = set_handler(Some(on_x_error));
+            PREV_HANDLER.store(prev.map_or(0, |f| f as usize), Ordering::Relaxed);
             Ok(X11 {
                 _lib: lib,
                 dpy: Mutex::new(dpy),
@@ -410,7 +457,7 @@ mod imp {
                 raise,
                 map_raised,
                 unmap,
-                flush,
+                sync,
             })
         })
         .as_ref()
@@ -432,7 +479,9 @@ mod imp {
                 0,
                 0,
             );
-            (api.flush)(dpy);
+            // XSync, not XFlush: mpv attaches over its own connection, so the server must have
+            // processed the create before this returns.
+            (api.sync)(dpy, 0);
             win
         };
         if xid == 0 {
@@ -447,7 +496,7 @@ mod imp {
         unsafe {
             (api.move_resize)(dpy, wid as c_ulong, x, y, w.max(1) as c_uint, h.max(1) as c_uint);
             (api.raise)(dpy, wid as c_ulong);
-            (api.flush)(dpy);
+            (api.sync)(dpy, 0);
         }
     }
 
@@ -460,7 +509,7 @@ mod imp {
             } else {
                 (api.unmap)(dpy, wid as c_ulong);
             }
-            (api.flush)(dpy);
+            (api.sync)(dpy, 0);
         }
     }
 }
