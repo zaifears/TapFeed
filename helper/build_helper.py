@@ -4,6 +4,7 @@ Output: vendor/helper/tapo-helper.zip, which desktop/build.rs packs into TapFeed
 Run with the project's .venv:  .venv\Scripts\python.exe helper\build_helper.py
 """
 
+import json
 import os
 import shutil
 import stat
@@ -50,6 +51,12 @@ def main() -> None:
         ],
         check=True,
     )
+
+    if sys.platform == "darwin":
+        _fix_macos_openssl(DIST / "_internal")
+
+    _smoke_test_frozen_helper(DIST / ("tapo-helper.exe" if sys.platform == "win32" else "tapo-helper"))
+
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         if sys.platform == "win32":
@@ -78,6 +85,73 @@ def main() -> None:
                 elif f.is_file():
                     z.write(f, rel)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
+
+
+def _fix_macos_openssl(internal: Path) -> None:
+    """Ensure _internal/libssl.3.dylib is modern enough for cryptography's _rust.abi3.so.
+
+    On Intel macOS python.org frameworks, Python bundles OpenSSL 3.0.x while
+    cryptography wheels link against OpenSSL 3.2+ (_SSL_get0_group_name).
+    """
+    ssl_dst = internal / "libssl.3.dylib"
+    crypto_dst = internal / "libcrypto.3.dylib"
+    if not ssl_dst.exists():
+        return
+    syms = subprocess.run(["nm", "-gU", str(ssl_dst)], capture_output=True, text=True)
+    if "_SSL_get0_group_name" in syms.stdout:
+        return
+
+    candidates: list[Path] = []
+    purelib = Path(sysconfig.get_paths()["purelib"])
+    for base in [purelib, Path(sysconfig.get_paths()["platlib"])]:
+        d = base / "cryptography" / ".dylibs"
+        if (d / "libssl.3.dylib").exists() and (d / "libcrypto.3.dylib").exists():
+            candidates.append(d)
+    brew = subprocess.run(["brew", "--prefix", "openssl@3"], capture_output=True, text=True)
+    if brew.returncode == 0 and brew.stdout.strip():
+        d = Path(brew.stdout.strip()) / "lib"
+        if (d / "libssl.3.dylib").exists() and (d / "libcrypto.3.dylib").exists():
+            candidates.append(d)
+
+    for src_dir in candidates:
+        chk = subprocess.run(["nm", "-gU", str(src_dir / "libssl.3.dylib")], capture_output=True, text=True)
+        if "_SSL_get0_group_name" not in chk.stdout:
+            continue
+        print(f"Upgrading bundled OpenSSL 3 dylibs from {src_dir}")
+        shutil.copy2(src_dir / "libcrypto.3.dylib", crypto_dst)
+        shutil.copy2(src_dir / "libssl.3.dylib", ssl_dst)
+        os.chmod(crypto_dst, 0o755)
+        os.chmod(ssl_dst, 0o755)
+        subprocess.run(["install_name_tool", "-id", "@loader_path/libcrypto.3.dylib", str(crypto_dst)], check=True)
+        subprocess.run(["install_name_tool", "-id", "@loader_path/libssl.3.dylib", str(ssl_dst)], check=True)
+        otool = subprocess.run(["otool", "-L", str(ssl_dst)], capture_output=True, text=True, check=True).stdout
+        for line in otool.splitlines()[1:]:
+            dep = line.strip().split(" (", 1)[0].strip()
+            if "libcrypto.3.dylib" in dep and dep != "@loader_path/libcrypto.3.dylib":
+                subprocess.run(
+                    ["install_name_tool", "-change", dep, "@loader_path/libcrypto.3.dylib", str(ssl_dst)],
+                    check=True,
+                )
+        subprocess.run(["codesign", "--force", "--sign", "-", str(crypto_dst)], check=True)
+        subprocess.run(["codesign", "--force", "--sign", "-", str(ssl_dst)], check=True)
+        return
+
+
+def _smoke_test_frozen_helper(exe: Path) -> None:
+    proc = subprocess.run(
+        [str(exe)],
+        input='{"id":1,"cmd":"hello"}\n{"id":2,"cmd":"shutdown"}\n',
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"Frozen helper exited with {proc.returncode}:\n{proc.stderr}")
+    first = next((ln for ln in proc.stdout.splitlines() if ln.strip()), "")
+    msg = json.loads(first) if first else {}
+    if not msg.get("ok"):
+        raise RuntimeError(f"Frozen helper hello failed: stdout={proc.stdout!r} stderr={proc.stderr!r}")
+    print(f"frozen helper self-test ok: {msg.get('result')}")
 
 
 if __name__ == "__main__":
