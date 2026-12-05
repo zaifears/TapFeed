@@ -174,11 +174,12 @@ impl Mpv {
                 ("network-timeout", "8"),
                 ("terminal", "no"),
             ];
+            let vo = if cfg!(target_os = "linux") { "gpu" } else { "gpu-next" };
             let picture = [
                 // A clip stays on its last frame at the end.
                 ("keep-open", "yes"),
                 ("wid", wid_s.as_str()),
-                ("vo", "gpu-next"),
+                ("vo", vo),
                 ("hwdec", "auto-safe"),
                 ("force-window", "yes"),
                 ("osc", "no"),

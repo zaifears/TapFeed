@@ -28,9 +28,15 @@ fn pack(src: &Path, out_name: &str, hash_env: &str, level: i32) {
 
 fn main() {
     let vendor = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("vendor");
-    // Release builds squeeze harder; debug builds stay quick.
-    let level = if std::env::var("PROFILE").as_deref() == Ok("release") { 19 } else { 3 };
-    pack(&vendor.join("libmpv").join("libmpv-2.dll"), "libmpv-2.dll.zst", "LIBMPV_HASH", level);
+    let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
+    if target_os == "windows" {
+        // Release builds squeeze harder; debug builds stay quick.
+        let level = if std::env::var("PROFILE").as_deref() == Ok("release") { 19 } else { 3 };
+        pack(&vendor.join("libmpv").join("libmpv-2.dll"), "libmpv-2.dll.zst", "LIBMPV_HASH", level);
+    } else {
+        // Linux uses system libmpv; macOS bundles libmpv inside TapFeed.app/Contents/Frameworks.
+        println!("cargo:rustc-env=LIBMPV_HASH=external");
+    }
     // The helper zip is already deflated; zstd on top only adds a little.
     pack(&vendor.join("helper").join("tapo-helper.zip"), "tapo-helper.zip.zst", "HELPER_HASH", 3);
     tauri_build::build()

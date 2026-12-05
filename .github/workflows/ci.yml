@@ -1,8 +1,7 @@
 name: CI
 
-# Tests and dependency audits on every push to main and every pull request, so
-# a broken main shows up before release day. Also weekly, because new advisories
-# appear for code that has not changed. release.yml still builds the real exe.
+# Tests and dependency audits on every push to main and every pull request across
+# Windows, Linux, and macOS, so platform regressions show up immediately.
 
 on:
   push:
@@ -21,7 +20,11 @@ concurrency:
 
 jobs:
   rust:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults:
       run:
@@ -29,8 +32,15 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      # build.rs embeds these two files; the tests never load them, so empty
-      # stand-ins avoid fetching libmpv and freezing the helper here.
+      - name: Linux system headers (WebKit2GTK & GTK3)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+
+      # build.rs embeds these files; unit tests never load them, so empty
+      # stand-ins avoid fetching libmpv and freezing the helper in CI.
       - name: Stand-in vendor files
         run: |
           mkdir -p vendor/libmpv vendor/helper
@@ -49,7 +59,11 @@ jobs:
         run: cargo test --locked --bin tapfeed
 
   helper:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
       run:

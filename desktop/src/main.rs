@@ -236,6 +236,7 @@ fn player(app: &App) -> Res<Arc<Mpv>> {
     })
 }
 
+#[cfg(target_os = "windows")]
 fn shell_open(target: &str, args: Option<&str>) {
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -252,6 +253,20 @@ fn shell_open(target: &str, args: Option<&str>) {
             SW_SHOWNORMAL,
         );
     }
+}
+
+#[cfg(target_os = "macos")]
+fn shell_open(target: &str, args: Option<&str>) {
+    let mut cmd = std::process::Command::new("open");
+    if let Some(flag) = args {
+        cmd.arg(flag);
+    }
+    let _ = cmd.arg(target).spawn();
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn shell_open(target: &str, _args: Option<&str>) {
+    let _ = std::process::Command::new("xdg-open").arg(target).spawn();
 }
 
 fn emit_downloads(handle: &AppHandle) {
@@ -556,19 +571,61 @@ async fn talk_stop(app: State<'_, App>) -> Res<Value> {
 // player
 // ---------------------------------------------------------------------------
 
-/// The page reports where the video box is (physical pixels). Runs on the UI thread.
+fn window_geo(window: &WebviewWindow) -> Res<video_host::WindowGeo> {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let inner_h = window.inner_size().map(|s| s.height).unwrap_or(800);
+    let raw = window
+        .window_handle()
+        .map_err(|e| err("ERR_PLAYER_START", e.to_string()))?
+        .as_raw();
+    let parent = match raw {
+        RawWindowHandle::Win32(h) => h.hwnd.get(),
+        RawWindowHandle::AppKit(h) => h.ns_view.as_ptr() as isize,
+        RawWindowHandle::Xlib(h) => h.window as isize,
+        RawWindowHandle::Xcb(h) => h.window.get() as isize,
+        _ => return Err(err("ERR_PLAYER_START", "unsupported window backend (on Wayland, run with GDK_BACKEND=x11)")),
+    };
+    Ok(video_host::WindowGeo { parent, scale, inner_h })
+}
+
+#[cfg(target_os = "macos")]
+fn on_ui_thread<T: Send + 'static>(
+    window: &WebviewWindow,
+    f: impl FnOnce() -> T + Send + 'static,
+) -> Result<T, String> {
+    extern "C" {
+        fn pthread_main_np() -> std::ffi::c_int;
+    }
+    if unsafe { pthread_main_np() } != 0 {
+        return Ok(f());
+    }
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    window
+        .run_on_main_thread(move || {
+            let _ = tx.send(f());
+        })
+        .map_err(|e| e.to_string())?;
+    rx.recv().map_err(|e| e.to_string())
+}
+
+/// The page reports where the video box is (physical pixels).
 #[tauri::command]
 fn set_video_rect(window: WebviewWindow, app: State<App>, x: i32, y: i32, w: i32, h: i32) -> Res<()> {
+    let geo = window_geo(&window)?;
     let mut host = app.host_hwnd.lock().unwrap();
     if let Some(hwnd) = *host {
-        video_host::place(hwnd, x, y, w, h);
+        #[cfg(target_os = "macos")]
+        let _ = window.run_on_main_thread(move || video_host::place(hwnd, geo, x, y, w, h));
+        #[cfg(not(target_os = "macos"))]
+        video_host::place(hwnd, geo, x, y, w, h);
         return Ok(());
     }
-    let parent = match window.window_handle().map_err(|e| err("ERR_PLAYER_START", e.to_string()))?.as_raw() {
-        RawWindowHandle::Win32(h) => h.hwnd.get(),
-        _ => return Err(err("ERR_PLAYER_START", "not a Win32 window")),
-    };
-    let hwnd = video_host::create(parent, x, y, w, h).map_err(|e| err("ERR_PLAYER_START", e))?;
+    #[cfg(target_os = "macos")]
+    let hwnd = on_ui_thread(&window, move || video_host::create(geo, x, y, w, h))
+        .map_err(|e| err("ERR_PLAYER_START", e))?
+        .map_err(|e| err("ERR_PLAYER_START", e))?;
+    #[cfg(not(target_os = "macos"))]
+    let hwnd = video_host::create(geo, x, y, w, h).map_err(|e| err("ERR_PLAYER_START", e))?;
     *host = Some(hwnd);
     let made = runtime::libmpv().and_then(|dll| Mpv::new(&dll, hwnd));
     match made {
@@ -598,8 +655,13 @@ fn set_video_rect(window: WebviewWindow, app: State<App>, x: i32, y: i32, w: i32
 
 /// Hide the native video window while another page or a dialog is showing.
 #[tauri::command]
-fn set_video_visible(app: State<App>, visible: bool) {
+fn set_video_visible(window: WebviewWindow, app: State<App>, visible: bool) {
+    #[cfg(not(target_os = "macos"))]
+    let _ = &window;
     if let Some(hwnd) = *app.host_hwnd.lock().unwrap() {
+        #[cfg(target_os = "macos")]
+        let _ = window.run_on_main_thread(move || video_host::show(hwnd, visible));
+        #[cfg(not(target_os = "macos"))]
         video_host::show(hwnd, visible);
     }
 }
@@ -1559,7 +1621,15 @@ fn reveal_path(path: String) {
         return;
     }
     if Path::new(&path).is_file() {
+        #[cfg(target_os = "windows")]
         shell_open("explorer.exe", Some(&format!("/select,\"{path}\"")));
+        #[cfg(target_os = "macos")]
+        shell_open(&path, Some("-R"));
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        {
+            let parent = Path::new(&path).parent().unwrap_or_else(|| Path::new(&path));
+            shell_open(&parent.to_string_lossy(), None);
+        }
     } else {
         shell_open(&path, None);
     }
@@ -1672,6 +1742,15 @@ fn main() {
         applog::write(&format!("crash in thread {}: {info}", thread.name().unwrap_or("?")));
         default_hook(info);
     }));
+    // On Linux, libmpv child-window embedding requires X11 (or XWayland under Wayland),
+    // and XInitThreads() must run before GTK opens its display.
+    #[cfg(target_os = "linux")]
+    {
+        if std::env::var_os("GDK_BACKEND").is_none() {
+            std::env::set_var("GDK_BACKEND", "x11");
+        }
+        video_host::init_threads();
+    }
     // Before anything reads settings: bring them over from the old name once.
     let migration = runtime::migrate_from_tapo_viewer();
     tauri::Builder::default()
@@ -1923,5 +2002,29 @@ mod queue_tests {
         run(&mut list, Err(err("ERR_DOWNLOAD_FAILED", "x")));
         assert_eq!(state(&list, &a, "save").0, "failed");
         assert_eq!(state(&list, &a, "view").0, "done");
+    }
+
+    /// End-to-end build smoke test: unpacks and boots the frozen pytapo helper
+    /// (verifying JSON-RPC "hello") and loads libmpv (verifying C symbols + mpv_initialize).
+    #[test]
+    #[ignore]
+    fn smoke_runtime_stack() {
+        tauri::async_runtime::block_on(async {
+            let helper = Helper::new(Arc::new(|_| {}), Arc::new(|_| {}));
+            let res = helper
+                .call("hello", json!({}), Duration::from_secs(20))
+                .await
+                .expect("frozen tapo-helper failed to answer hello");
+            let pytapo_ver = res.get("pytapo").and_then(Value::as_str).unwrap_or("");
+            assert!(!pytapo_ver.is_empty(), "missing pytapo version in hello: {res}");
+            helper.shutdown();
+
+            let mpv_path = runtime::libmpv().expect("failed to locate/unpack libmpv");
+            let mpv = Mpv::new_sound(&mpv_path).expect("failed to load/initialize libmpv");
+            let mpv_ver = mpv.get("mpv-version").unwrap_or_default();
+            assert!(!mpv_ver.is_empty(), "empty mpv-version from {}", mpv_path.display());
+            let _ = mpv.command(&["quit"]);
+            println!("smoke ok: pytapo={pytapo_ver}, mpv={mpv_ver} ({})", mpv_path.display());
+        });
     }
 }

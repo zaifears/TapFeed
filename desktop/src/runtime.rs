@@ -2,14 +2,36 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(target_os = "windows")]
 static LIBMPV_ZST: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/libmpv-2.dll.zst"));
 static HELPER_ZST: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tapo-helper.zip.zst"));
 
+const HELPER_BIN: &str = if cfg!(target_os = "windows") { "tapo-helper.exe" } else { "tapo-helper" };
+
+#[cfg(target_os = "windows")]
 fn local_app_data() -> PathBuf {
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir)
 }
 
-/// `%LOCALAPPDATA%\TapFeed`.
+#[cfg(target_os = "macos")]
+fn local_app_data() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(|h| PathBuf::from(h).join("Library").join("Application Support"))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn local_app_data() -> PathBuf {
+    if let Some(xdg) = std::env::var_os("XDG_DATA_HOME").filter(|s| !s.is_empty()) {
+        return PathBuf::from(xdg);
+    }
+    std::env::var_os("HOME")
+        .map(|h| PathBuf::from(h).join(".local").join("share"))
+        .unwrap_or_else(std::env::temp_dir)
+}
+
+/// `%LOCALAPPDATA%\TapFeed` on Windows, `~/Library/Application Support/TapFeed` on macOS,
+/// and `~/.local/share/TapFeed` on Linux.
 pub fn data_dir() -> PathBuf {
     let dir = local_app_data().join("TapFeed");
     let _ = std::fs::create_dir_all(&dir);
@@ -98,7 +120,8 @@ fn write_atomic(target: &Path, bytes: &[u8]) -> Result<(), String> {
     }
 }
 
-/// Unpack libmpv once per version; later starts reuse it.
+/// Unpack libmpv once per version on Windows; locate bundled or system libmpv on macOS/Linux.
+#[cfg(target_os = "windows")]
 pub fn libmpv() -> Result<PathBuf, String> {
     let dir = runtime_dir(env!("LIBMPV_HASH"));
     let dll = dir.join("libmpv-2.dll");
@@ -111,10 +134,53 @@ pub fn libmpv() -> Result<PathBuf, String> {
     Ok(dll)
 }
 
+#[cfg(target_os = "macos")]
+pub fn libmpv() -> Result<PathBuf, String> {
+    if let Some(p) = std::env::var_os("TAPFEED_LIBMPV").filter(|s| !s.is_empty()) {
+        return Ok(PathBuf::from(p));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(macos_dir) = exe.parent() {
+            let bundled = macos_dir.join("..").join("Frameworks").join("libmpv.2.dylib");
+            if bundled.exists() {
+                return Ok(bundled);
+            }
+        }
+    }
+    for cand in ["/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib"] {
+        let p = Path::new(cand);
+        if p.exists() {
+            return Ok(p.to_path_buf());
+        }
+    }
+    Ok(PathBuf::from("libmpv.2.dylib"))
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+pub fn libmpv() -> Result<PathBuf, String> {
+    if let Some(p) = std::env::var_os("TAPFEED_LIBMPV").filter(|s| !s.is_empty()) {
+        return Ok(PathBuf::from(p));
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(bin_dir) = exe.parent() {
+            let bundled = bin_dir.join("lib").join("libmpv.so.2");
+            if bundled.exists() {
+                return Ok(bundled);
+            }
+        }
+    }
+    for cand in ["libmpv.so.2", "libmpv.so.1", "libmpv.so"] {
+        if unsafe { libloading::Library::new(cand) }.is_ok() {
+            return Ok(PathBuf::from(cand));
+        }
+    }
+    Err("libmpv not found (install libmpv2 or mpv from your package manager)".into())
+}
+
 /// Unpack the frozen Python helper once per version; returns its exe.
 pub fn helper_exe() -> Result<PathBuf, String> {
     let dir = runtime_dir(env!("HELPER_HASH")).join("helper");
-    let exe = dir.join("tapo-helper.exe");
+    let exe = dir.join(HELPER_BIN);
     let done = dir.join(".complete");
     if done.exists() && exe.exists() {
         return Ok(exe);
@@ -125,6 +191,11 @@ pub fn helper_exe() -> Result<PathBuf, String> {
     let mut archive =
         zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
     archive.extract(&dir).map_err(|e| format!("unpack helper: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755));
+    }
     std::fs::write(&done, b"ok").map_err(|e| e.to_string())?;
     Ok(exe)
 }
@@ -259,8 +330,8 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("tapfeed-unpack-test-{}", std::process::id()));
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).unwrap();
         archive.extract(&dir).unwrap();
-        let ok = dir.join("tapo-helper.exe").exists();
+        let ok = dir.join(super::HELPER_BIN).exists();
         let _ = std::fs::remove_dir_all(&dir);
-        assert!(ok, "tapo-helper.exe missing after unpack");
+        assert!(ok, "{} missing after unpack", super::HELPER_BIN);
     }
 }

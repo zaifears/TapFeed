@@ -273,12 +273,19 @@ fn ass_time(ms: i64) -> String {
 pub fn ass(markers: &[Marker], w: u32, h: u32, style: impl Fn(u8) -> Option<(String, String)>) -> String {
     let font = (h / 28).max(10);
     let bord = (h / 270).max(2);
+    let font_face = if cfg!(target_os = "windows") {
+        "Segoe UI"
+    } else if cfg!(target_os = "macos") {
+        "Helvetica Neue"
+    } else {
+        "sans-serif"
+    };
     let mut s = format!(
         "[Script Info]\nScriptType: v4.00+\nPlayResX: {w}\nPlayResY: {h}\nWrapStyle: 2\n\n\
          [V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, \
          Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, \
          MarginL, MarginR, MarginV, Encoding\n\
-         Style: Box,Segoe UI,{font},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,{bord},0,7,0,0,0,1\n\n\
+         Style: Box,{font_face},{font},&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,{bord},0,7,0,0,0,1\n\n\
          [Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     );
     // combine if needed

@@ -875,6 +875,7 @@ window.addEventListener("mousemove", (e) => {
 });
 for (const type of ["mousedown", "keydown", "wheel"]) window.addEventListener(type, wakeControls, { passive: true });
 
+$("video").addEventListener("dblclick", () => setFullscreen(!isFullscreen()));
 listen("video_input", (e) => {
   if (e.payload === "dblclick") setFullscreen(!isFullscreen());
   else wakeControls();

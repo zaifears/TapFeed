@@ -1,21 +1,19 @@
 name: Release
 
-# Pushing a tag such as v2.1.0 builds TapFeed-2.1.0.exe here, scans it with
-# VirusTotal, and only then publishes the GitHub release with the exe, the
-# notes from docs/releases/<tag>.md and the scan result. Nothing is published
-# if the build, the tests or the scan fail.
-#
-# Build inputs that are not in git are pinned:
-#   libmpv-2.dll  from the draft release "build-deps", checked against LIBMPV_SHA256
-#   Python helper packages from helper/constraints.txt
+# Pushing a stable tag such as v2.4.0 builds:
+#   - Windows: TapFeed-<ver>.exe (scanned with VirusTotal — blocks release on >=5 flags)
+#   - macOS:   TapFeed-<ver>-macos-arm64.dmg and TapFeed-<ver>-macos-x86_64.dmg
+#   - Linux:   TapFeed-<ver>-linux-x86_64.deb and TapFeed-<ver>-linux-x86_64.tar.gz
+# Pre-release tags with a hyphen (e.g. v2.4.0-beta.1) are handled by prerelease.yml.
 
 on:
   push:
     tags: ["v*"]
+    tags-ignore: ["v*-*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build and release, e.g. v2.1.0"
+        description: "Existing stable tag to build and release, e.g. v2.4.0"
         required: true
 
 permissions:
@@ -83,7 +81,9 @@ jobs:
 
       - name: Test
         working-directory: desktop
-        run: cargo test --locked --bin tapfeed
+        run: |
+          cargo test --locked --bin tapfeed
+          cargo test --locked --bin tapfeed -- --ignored smoke_runtime_stack --nocapture
 
       - name: Build TapFeed.exe
         working-directory: desktop
@@ -101,6 +101,141 @@ jobs:
         with:
           name: TapFeed-exe
           path: dist/TapFeed-*.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  build-macos:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: macos-latest
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Install libmpv via Homebrew
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: brew install mpv
+
+      - name: Build the camera helper (pinned packages)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -c helper/constraints.txt
+          python -c "import sys; sys.path.insert(0, 'helper'); import tswriter, tapo_helper; tswriter.selfcheck(); tapo_helper._selfcheck_labels(); print('helper self-checks ok')"
+          python helper/build_helper.py --force
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop
+
+      - name: Test & build TapFeed
+        working-directory: desktop
+        run: |
+          cargo test --locked --bin tapfeed
+          cargo build --release --locked
+
+      - name: Package TapFeed.app and .dmg (${{ matrix.arch }})
+        run: |
+          python .github/scripts/package-macos.py "$TAG" "${{ matrix.arch }}"
+          shasum -a 256 dist/TapFeed-*-macos-${{ matrix.arch }}.dmg
+
+      - name: Smoke-test bundled libmpv & frozen helper (${{ matrix.arch }})
+        working-directory: desktop
+        env:
+          TAPFEED_LIBMPV: ${{ github.workspace }}/build/macos-${{ matrix.arch }}/dmg-root/TapFeed.app/Contents/Frameworks/libmpv.2.dylib
+        run: cargo test --locked --bin tapfeed -- --ignored smoke_runtime_stack --nocapture
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: TapFeed-macos-${{ matrix.arch }}
+          path: dist/TapFeed-*-macos-${{ matrix.arch }}.dmg
+          if-no-files-found: error
+          retention-days: 30
+
+  build-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: Build the camera helper (pinned packages)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt -c helper/constraints.txt
+          python -c "import sys; sys.path.insert(0, 'helper'); import tswriter, tapo_helper; tswriter.selfcheck(); tapo_helper._selfcheck_labels(); print('helper self-checks ok')"
+          python helper/build_helper.py --force
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal --no-self-update && rustup default stable
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: desktop
+
+      - name: Test & build TapFeed
+        working-directory: desktop
+        run: |
+          cargo test --locked --bin tapfeed
+          cargo build --release --locked
+
+      - name: Package Linux .deb and .tar.gz
+        run: |
+          python .github/scripts/package-linux.py "$TAG" "x86_64"
+          sha256sum dist/TapFeed-*-linux-x86_64.*
+
+      - name: Verify .deb install, shared libs (ldd), libmpv & frozen helper
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./dist/TapFeed-*-linux-x86_64.deb
+          ldd /usr/bin/tapfeed
+          if ldd /usr/bin/tapfeed | grep -q "not found"; then
+            echo "::error::Missing shared library in /usr/bin/tapfeed"
+            exit 1
+          fi
+          (cd desktop && cargo test --locked --bin tapfeed -- --ignored smoke_runtime_stack --nocapture)
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: TapFeed-linux-x86_64
+          path: |
+            dist/TapFeed-*-linux-x86_64.deb
+            dist/TapFeed-*-linux-x86_64.tar.gz
           if-no-files-found: error
           retention-days: 30
 
@@ -135,7 +270,7 @@ jobs:
           .github/scripts/virustotal-scan.sh "dist/TapFeed-${TAG#v}.exe"
 
   publish:
-    needs: scan
+    needs: [scan, build-macos, build-linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -148,8 +283,8 @@ jobs:
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: TapFeed-exe
           path: dist
+          merge-multiple: true
 
       - name: Exe must be the one that was scanned
         env:
@@ -158,6 +293,7 @@ jobs:
           actual=$(sha256sum "dist/TapFeed-${TAG#v}.exe" | cut -d' ' -f1)
           echo "built $actual, scanned $SCANNED"
           [ "$actual" = "$SCANNED" ] || { echo "::error::The exe changed after the scan."; exit 1; }
+          sha256sum dist/* > dist/SHA256SUMS.txt
 
       - name: Publish the release
         env:
@@ -166,7 +302,7 @@ jobs:
           notes="docs/releases/$TAG.md"
           if [ -f "$notes" ]; then cp "$notes" notes.md; else echo "TapFeed ${TAG#v}" > notes.md; fi
           printf '\n%s\n' "$NOTE" >> notes.md
-          gh release create "$TAG" "dist/TapFeed-${TAG#v}.exe" \
+          gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "TapFeed ${TAG#v}" --notes-file notes.md
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets \
