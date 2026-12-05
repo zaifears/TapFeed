@@ -177,6 +177,55 @@ pub fn libmpv() -> Result<PathBuf, String> {
     Err("libmpv not found (install libmpv2 or mpv from your package manager)".into())
 }
 
+#[cfg(unix)]
+fn extract_helper_unix<R: std::io::Read + std::io::Seek>(
+    archive: &mut zip::ZipArchive<R>,
+    dir: &Path,
+) -> Result<(), String> {
+    use std::io::Read as _;
+    use std::os::unix::fs::{symlink, PermissionsExt};
+
+    let mut symlinks: Vec<(PathBuf, String)> = Vec::new();
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i).map_err(|e| format!("zip entry {i}: {e}"))?;
+        let Some(rel) = entry.enclosed_name().map(|p| p.to_path_buf()) else {
+            continue;
+        };
+        let out_path = dir.join(&rel);
+        if entry.is_symlink() {
+            let mut target = String::new();
+            entry.read_to_string(&mut target).map_err(|e| format!("read symlink {}: {e}", rel.display()))?;
+            symlinks.push((out_path, target));
+        } else if entry.is_dir() {
+            std::fs::create_dir_all(&out_path).map_err(|e| e.to_string())?;
+        } else {
+            if let Some(parent) = out_path.parent() {
+                std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+            }
+            let mut out_file = std::fs::File::create(&out_path).map_err(|e| e.to_string())?;
+            std::io::copy(&mut entry, &mut out_file).map_err(|e| e.to_string())?;
+            if let Some(mode) = entry.unix_mode() {
+                let perm = mode & 0o7777;
+                if perm != 0 {
+                    let _ = std::fs::set_permissions(&out_path, std::fs::Permissions::from_mode(perm));
+                }
+            }
+        }
+    }
+    // Create symlinks after all target directories/files exist.
+    for (link_path, target) in symlinks {
+        if Path::new(&target).is_absolute() {
+            return Err(format!("refusing absolute symlink in helper archive: {target}"));
+        }
+        if let Some(parent) = link_path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let _ = std::fs::remove_file(&link_path);
+        symlink(&target, &link_path).map_err(|e| format!("symlink {} -> {target}: {e}", link_path.display()))?;
+    }
+    Ok(())
+}
+
 /// Unpack the frozen Python helper once per version; returns its exe.
 pub fn helper_exe() -> Result<PathBuf, String> {
     let dir = runtime_dir(env!("HELPER_HASH")).join("helper");
@@ -190,10 +239,12 @@ pub fn helper_exe() -> Result<PathBuf, String> {
     let zip_bytes = zstd::stream::decode_all(HELPER_ZST).map_err(|e| e.to_string())?;
     let mut archive =
         zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
+    #[cfg(not(unix))]
     archive.extract(&dir).map_err(|e| format!("unpack helper: {e}"))?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
+        extract_helper_unix(&mut archive, &dir)?;
         let _ = std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755));
     }
     std::fs::write(&done, b"ok").map_err(|e| e.to_string())?;
@@ -329,7 +380,10 @@ mod tests {
         }
         let dir = std::env::temp_dir().join(format!("tapfeed-unpack-test-{}", std::process::id()));
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes)).unwrap();
+        #[cfg(not(unix))]
         archive.extract(&dir).unwrap();
+        #[cfg(unix)]
+        super::extract_helper_unix(&mut archive, &dir).unwrap();
         let ok = dir.join(super::HELPER_BIN).exists();
         let _ = std::fs::remove_dir_all(&dir);
         assert!(ok, "{} missing after unpack", super::HELPER_BIN);

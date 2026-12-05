@@ -2010,7 +2010,7 @@ mod queue_tests {
     #[ignore]
     fn smoke_runtime_stack() {
         tauri::async_runtime::block_on(async {
-            let helper = Helper::new(Arc::new(|_| {}), Arc::new(|_| {}));
+            let helper = Helper::new(Arc::new(|_| {}), Arc::new(|s| eprintln!("{s}")));
             let res = helper
                 .call("hello", json!({}), Duration::from_secs(20))
                 .await

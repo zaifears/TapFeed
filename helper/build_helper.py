@@ -4,7 +4,9 @@ Output: vendor/helper/tapo-helper.zip, which desktop/build.rs packs into TapFeed
 Run with the project's .venv:  .venv\Scripts\python.exe helper\build_helper.py
 """
 
+import os
 import shutil
+import stat
 import subprocess
 import sys
 import sysconfig
@@ -50,9 +52,31 @@ def main() -> None:
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for f in sorted(DIST.rglob("*")):
-            if f.is_file():
-                z.write(f, f.relative_to(DIST).as_posix())
+        if sys.platform == "win32":
+            for f in sorted(DIST.rglob("*")):
+                if f.is_file():
+                    z.write(f, f.relative_to(DIST).as_posix())
+        else:
+            # Preserve Unix symlinks (e.g. macOS Python.framework/Versions/Current -> 3.13)
+            # and executable mode bits instead of dropping symlinked directories.
+            entries: list[Path] = []
+            for root, dirs, files in os.walk(DIST, followlinks=False):
+                rp = Path(root)
+                for d in dirs:
+                    dp = rp / d
+                    if dp.is_symlink():
+                        entries.append(dp)
+                for fn in files:
+                    entries.append(rp / fn)
+            for f in sorted(entries):
+                rel = f.relative_to(DIST).as_posix()
+                if f.is_symlink():
+                    zi = zipfile.ZipInfo(rel)
+                    zi.create_system = 3  # Unix
+                    zi.external_attr = (stat.S_IFLNK | 0o777) << 16
+                    z.writestr(zi, os.readlink(f))
+                elif f.is_file():
+                    z.write(f, rel)
     print(f"wrote {OUT} ({OUT.stat().st_size / 1e6:.1f} MB)")
 
 
