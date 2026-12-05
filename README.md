@@ -21,6 +21,12 @@ Previously named **Tapo-Viewer** ([old address](https://github.com/zaifears/tapo
 
 </div>
 
+> [!IMPORTANT]
+> **Looking for reviewers: TapFeed for Linux and macOS (pre-release).**
+> Windows stays the main, stable build. Linux (`.deb`, `.tar.gz`) and macOS (Apple Silicon and Intel `.dmg`) builds are new and need real-world testing, because they were built and tested only on automated runners, never on a real Linux or Mac desktop.
+> If you have one, please try it and tell us what works and what doesn't: live view, recordings, sound, saved passwords, resizing and full screen.
+> **[Download the pre-release](https://github.com/zaifears/TapFeed/releases/tag/v2.3.2-beta.1)** | **[Report feedback](https://github.com/zaifears/TapFeed/issues/new)**. Attaching `app.log` (in the app data folder) helps a lot.
+
 ## What is TapFeed?
 
 TapFeed (previously named Tapo-Viewer) is a free, open-source Windows app for TP-Link Tapo security cameras. It shows the live video, lists the recordings on the camera's microSD card by day, downloads them to your PC, and turns pan and tilt cameras. It talks to the camera directly on your home network, with no cloud subscription.
