@@ -8,6 +8,7 @@ TapFeed is not code-signed yet, and it bundles a small Python runtime for the ca
 
 | Release | File | Detections | Report | SHA-256 |
 |---|---|---|---|---|
+| [`v2.3.5`](https://github.com/zaifears/TapFeed/releases/tag/v2.3.5) | `TapFeed-2.3.5.exe` | 1 / 68 | [report](https://www.virustotal.com/gui/file/efa4f77df1f047017f2a48cf6ea1407cf308468f6e5ebf227cc69b7bbead3c35) | `efa4f77df1f047017f2a48cf6ea1407cf308468f6e5ebf227cc69b7bbead3c35` |
 | [`v2.3.1`](https://github.com/zaifears/TapFeed/releases/tag/v2.3.1) | `TapFeed-2.3.1.exe` | 1 / 68 | [report](https://www.virustotal.com/gui/file/0994c1344382c0412c1db6e7a13649376fdb8c423e90517340d6f33e94da483f) | `0994c1344382c0412c1db6e7a13649376fdb8c423e90517340d6f33e94da483f` |
 | [`v2.3.0`](https://github.com/zaifears/TapFeed/releases/tag/v2.3.0) | `TapFeed-2.3.0.exe` | 0 / 65 | [report](https://www.virustotal.com/gui/file/a878e58c63b642c6ba1b80dac5b5b86ff78c51fe2a0b3074ea7f0b0ad201e25a) | `a878e58c63b642c6ba1b80dac5b5b86ff78c51fe2a0b3074ea7f0b0ad201e25a` |
 | [`v2.2.0`](https://github.com/zaifears/TapFeed/releases/tag/v2.2.0) | `TapFeed.exe` | 1 / 70 | [report](https://www.virustotal.com/gui/file/eb4e4265482f385a57c3e3b1a5e5295154c2275e26baf12339c58b41602c36c5) | `eb4e4265482f385a57c3e3b1a5e5295154c2275e26baf12339c58b41602c36c5` |
