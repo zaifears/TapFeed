@@ -10,6 +10,7 @@ Previously named **Tapo-Viewer** ([old address](https://github.com/zaifears/tapo
 
 [![Latest Release](https://img.shields.io/github/v/release/zaifears/TapFeed?color=00A4E4&label=Latest%20Release&style=for-the-badge)](https://github.com/zaifears/TapFeed/releases/latest)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-0078D6?style=for-the-badge)](https://github.com/zaifears/TapFeed/releases/latest)
+[![Languages](https://img.shields.io/badge/Languages-10-6366F1?style=for-the-badge)](#languages)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-B7410E?style=for-the-badge&logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![UI](https://img.shields.io/badge/UI-Tauri%202-24C8DB?style=for-the-badge&logo=tauri&logoColor=white)](https://tauri.app/)
 [![Powered by PyTapo](https://img.shields.io/badge/Powered%20By-PyTapo%20v3.4.45-00A4E4?style=for-the-badge&logo=github&logoColor=white)](https://github.com/JurajNyiri/pytapo)
