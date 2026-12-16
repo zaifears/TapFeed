@@ -89,6 +89,44 @@
     "boxes": "Show detection boxes",
     "screenshotSaved": "Screenshot saved: {name}"
   },
+  "privacy": {
+    "toggle": "Privacy mode",
+    "off": "Privacy",
+    "on": "Privacy on",
+    "activeTitle": "Privacy mode is on",
+    "activeDetail": "The camera lens is covered and live view is paused. You can still browse and play saved recordings.",
+    "turnOff": "Turn off privacy mode",
+    "failed": "Could not change privacy mode."
+  },
+  "alarm": {
+    "toggle": "Manual siren",
+    "start": "Siren",
+    "stop": "Stop siren",
+    "confirmStart": "Sound the camera's alarm siren now?",
+    "started": "Siren sounding.",
+    "stopped": "Siren stopped.",
+    "failed": "Could not control the siren."
+  },
+  "camControls": {
+    "title": "Camera controls",
+    "button": "Controls",
+    "led": "Status LED",
+    "flip": "Flip 180°",
+    "nightVision": "Night vision",
+    "nvAuto": "Auto",
+    "nvOn": "On",
+    "nvOff": "Off",
+    "speaker": "Camera speaker",
+    "mic": "Camera mic",
+    "micMute": "Mute",
+    "failed": "Could not update camera setting."
+  },
+  "hub": {
+    "selectCamera": "Hub camera",
+    "noLiveTitle": "Live view is not available for this Hub camera",
+    "noLiveDetail": "Battery and Hub-paired cameras usually do not provide an RTSP live stream. You can still browse and play SD card recordings and use camera controls.",
+    "switchFailed": "Could not switch Hub camera."
+  },
   "calendar": {
     "title": "Recordings",
     "previous": "Previous month",
@@ -108,7 +146,20 @@
     ],
     "weekStart": 1,
     "dayLabel": "{date}",
-    "dayLabelRec": "{date}, has recordings"
+    "dayLabelRec": "{date}, has recordings",
+    "sdUsage": "SD card: {used} / {total} GB",
+    "sdUsagePercent": "SD card: {percent}% used",
+    "sdCard": "SD card",
+    "sdStatus": {
+      "normal": "Healthy",
+      "full": "Full",
+      "unformatted": "Needs formatting",
+      "formatting": "Formatting…",
+      "offline": "No SD card",
+      "insufficient": "Low space",
+      "abnormal": "Error",
+      "unknown": "Unknown"
+    }
   },
   "clips": {
     "title": "{date}",
@@ -554,6 +605,41 @@
         "Open the Tapo app and re-save this viewpoint, then sign in again."
       ]
     },
+    "ERR_PTZ_PRESET_SAVE": {
+      "title": "Could not save this position",
+      "explanation": "The camera rejected saving the current viewpoint (it may have reached its preset limit).",
+      "steps": [
+        "Remove an unused saved position and try again."
+      ]
+    },
+    "ERR_PTZ_PRESET_DELETE": {
+      "title": "Could not remove saved position",
+      "explanation": "The camera did not accept removing that saved position.",
+      "steps": [
+        "Try again, or remove it in the Tapo app."
+      ]
+    },
+    "ERR_PRIVACY_FAILED": {
+      "title": "Could not change privacy mode",
+      "explanation": "The camera did not accept the privacy mode change.",
+      "steps": [
+        "Wait a moment and try again."
+      ]
+    },
+    "ERR_ALARM_FAILED": {
+      "title": "Could not control the siren",
+      "explanation": "The camera did not accept the manual siren command.",
+      "steps": [
+        "Check that alarm/siren is supported on this model and try again."
+      ]
+    },
+    "ERR_CAMERA_CONTROL": {
+      "title": "Camera rejected this setting",
+      "explanation": "This camera's firmware did not accept changing that setting.",
+      "steps": [
+        "Try again, or change it in the Tapo app if this model restricts it."
+      ]
+    },
     "ERR_TALK_UNSUPPORTED": {
       "title": "Two-way audio is not available",
       "explanation": "This camera does not support speaking through its speaker.",
@@ -610,6 +696,14 @@
     "up": "Tilt up",
     "down": "Tilt down",
     "presets": "Saved positions",
+    "managePresets": "Save or remove positions",
+    "namePlaceholder": "Name for current view",
+    "saveCurrent": "Save current",
+    "noPresets": "No saved positions yet.",
+    "deletePreset": "Remove",
+    "presetSaved": "Position saved.",
+    "presetDeleted": "Position removed.",
+    "presetFailed": "Could not update saved positions.",
     "edge": "The camera did not move. It may be at the end of its range."
   },
   "talk": {

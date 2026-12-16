@@ -29,6 +29,8 @@ use tauri_plugin_window_state::StateFlags;
 
 struct Session {
     host: String,
+    live_host: String,
+    cache_key: String,
     username: String,
     password: String,
 }
@@ -221,7 +223,7 @@ fn switch_playback(app: &App, old: &str, new: &Path) {
 }
 
 fn signed_in_host(app: &App) -> Res<String> {
-    app.session.lock().unwrap().as_ref().map(|s| s.host.clone())
+    app.session.lock().unwrap().as_ref().map(|s| s.cache_key.clone())
         .ok_or_else(|| err("ERR_NOT_CONNECTED", "not signed in"))
 }
 
@@ -462,10 +464,72 @@ async fn connect(
         creds::remove(&cloud_acc);
     }
 
-    *app.session.lock().unwrap() = Some(Session { host, username, password });
+    let is_hub = info["is_hub"].as_bool().unwrap_or(false);
+    let child_id = info["child_id"].as_str().unwrap_or("").to_string();
+    let child_ip = info["child_ip"].as_str().unwrap_or("").to_string();
+    let (live_host, live_supported) = if is_hub {
+        if !child_ip.is_empty() {
+            let (_, child_video) = probe(child_ip.clone()).await;
+            (child_ip, child_video)
+        } else {
+            (host.clone(), false)
+        }
+    } else {
+        (host.clone(), true)
+    };
+    let cache_key = if !child_id.is_empty() {
+        format!("{host}_{child_id}")
+    } else {
+        host.clone()
+    };
+
+    *app.session.lock().unwrap() = Some(Session {
+        host,
+        live_host,
+        cache_key,
+        username,
+        password,
+    });
     let mut out = info;
     out["warning"] = json!(warning);
+    out["liveSupported"] = json!(live_supported);
     Ok(out)
+}
+
+#[tauri::command]
+async fn select_child(handle: AppHandle, app: State<'_, App>, child_id: String) -> Res<Value> {
+    let base_host = app
+        .session
+        .lock()
+        .unwrap()
+        .as_ref()
+        .map(|s| s.host.clone())
+        .ok_or_else(|| err("ERR_NOT_CONNECTED", "not signed in"))?;
+    if let Ok(p) = player(&app) {
+        let _ = p.command(&["stop"]);
+    }
+    *app.media.lock().unwrap() = Media::None;
+    *app.live_paused.lock().unwrap() = false;
+    stop_sound(&app);
+    let _ = &handle;
+
+    let mut info = app
+        .helper
+        .call("select_child", json!({ "child_id": child_id }), CONNECT)
+        .await?;
+    let child_ip = info["child_ip"].as_str().unwrap_or("").to_string();
+    let (live_host, live_supported) = if !child_ip.is_empty() {
+        let (_, child_video) = probe(child_ip.clone()).await;
+        (child_ip, child_video)
+    } else {
+        (base_host.clone(), false)
+    };
+    if let Some(s) = app.session.lock().unwrap().as_mut() {
+        s.live_host = live_host;
+        s.cache_key = format!("{base_host}_{child_id}");
+    }
+    info["liveSupported"] = json!(live_supported);
+    Ok(info)
 }
 
 #[tauri::command]
@@ -549,6 +613,41 @@ async fn clip_thumbnails(app: State<'_, App>, starts: Vec<i64>) -> Res<Value> {
     app.helper.call("thumbnails", json!({ "starts": starts, "dir": dir }), SHORT).await
 }
 
+#[tauri::command]
+async fn sd_info(app: State<'_, App>) -> Res<Value> {
+    app.helper.call("sd_info", json!({}), SHORT).await
+}
+
+#[tauri::command]
+async fn privacy_info(app: State<'_, App>) -> Res<Value> {
+    app.helper.call("privacy_info", json!({}), SHORT).await
+}
+
+#[tauri::command]
+async fn set_privacy(app: State<'_, App>, enabled: bool) -> Res<Value> {
+    app.helper.call("set_privacy", json!({ "enabled": enabled }), SHORT).await
+}
+
+#[tauri::command]
+async fn alarm_info(app: State<'_, App>) -> Res<Value> {
+    app.helper.call("alarm_info", json!({}), SHORT).await
+}
+
+#[tauri::command]
+async fn set_alarm(app: State<'_, App>, active: bool) -> Res<Value> {
+    app.helper.call("set_alarm", json!({ "active": active }), SHORT).await
+}
+
+#[tauri::command]
+async fn camera_controls(app: State<'_, App>) -> Res<Value> {
+    app.helper.call("camera_controls", json!({}), SHORT).await
+}
+
+#[tauri::command]
+async fn set_camera_control(app: State<'_, App>, control: String, value: Value) -> Res<Value> {
+    app.helper.call("set_camera_control", json!({ "control": control, "value": value }), SHORT).await
+}
+
 // ---------------------------------------------------------------------------
 // pan / tilt (only when the camera reports a motor)
 // ---------------------------------------------------------------------------
@@ -569,6 +668,16 @@ async fn ptz_move(app: State<'_, App>, dx: i32, dy: i32) -> Res<Value> {
 async fn ptz_goto(app: State<'_, App>, id: String) -> Res<Value> {
     // Use "preset_id" — Helper::call sets "id" to the JSON-RPC request number.
     app.helper.call("ptz_goto", json!({ "preset_id": id }), PTZ).await
+}
+
+#[tauri::command]
+async fn ptz_save_preset(app: State<'_, App>, name: String) -> Res<Value> {
+    app.helper.call("ptz_save_preset", json!({ "name": name }), PTZ).await
+}
+
+#[tauri::command]
+async fn ptz_delete_preset(app: State<'_, App>, id: String) -> Res<Value> {
+    app.helper.call("ptz_delete_preset", json!({ "preset_id": id }), PTZ).await
 }
 
 // ---------------------------------------------------------------------------
@@ -788,7 +897,7 @@ fn live_url(app: &App, quality: &str) -> Res<String> {
     let s = app.session.lock().unwrap();
     let s = s.as_ref().ok_or_else(|| err("ERR_NOT_CONNECTED", "not signed in"))?;
     let stream = if quality == "SD" { 2 } else { 1 };
-    Ok(format!("rtsp://{}:{}@{}:554/stream{stream}", enc(&s.username), enc(&s.password), s.host))
+    Ok(format!("rtsp://{}:{}@{}:554/stream{stream}", enc(&s.username), enc(&s.password), s.live_host))
 }
 
 fn load_live(app: &App, quality: &str) -> Res<()> {
@@ -1852,12 +1961,12 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            app_info, settings_get, settings_set, set_output_dir, saved_login, connect, disconnect,
+            app_info, settings_get, settings_set, set_output_dir, saved_login, connect, select_child, disconnect,
             reboot_camera, recording_dates, list_recordings, clip_thumbnails, view_clip, cache_size, clear_cache, set_video_rect, set_video_visible, clip_detections, start_live,
             play_file, player_control, player_status, queue_download, cancel_download, downloads,
             clear_finished_downloads, open_path, reveal_path, output_dir, open_link, check_update,
             user_locales, open_locales_folder, log_line, test_camera, take_screenshot, open_external,
-            ptz_info, ptz_move, ptz_goto, talk_start, talk_audio, talk_stop
+            ptz_info, ptz_move, ptz_goto, ptz_save_preset, ptz_delete_preset, talk_start, talk_audio, talk_stop, sd_info, privacy_info, set_privacy, alarm_info, set_alarm, camera_controls, set_camera_control
         ])
         .build(tauri::generate_context!())
         .expect("failed to start TapFeed")
