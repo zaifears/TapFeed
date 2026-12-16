@@ -265,7 +265,9 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
-    "languageHint": "To add a language, open the language folder, copy _template.json to a new name such as de.json, translate the text and restart the app.",
+    "languageAiNote": "These translations were written with AI. If something sounds unnatural or doesn't make sense, please consider contributing a fix on GitHub.",
+    "languageContribute": "Contribute on GitHub",
+    "languageHint": "To add a language, open the language folder, copy _template.json to a new name such as sv.json, translate the text and restart the app.",
     "microphone": "Microphone",
     "microphoneHint": "Used for two-way audio on cameras with a speaker.",
     "microphoneDefault": "System default",

@@ -1,0 +1,718 @@
+{
+  "_meta": {
+    "code": "de",
+    "name": "Deutsch",
+    "direction": "ltr"
+  },
+  "app": {
+    "name": "TapFeed",
+    "loading": "Wird gestartet…",
+    "formerly": "Ehemals Tapo-Viewer"
+  },
+  "nav": {
+    "camera": "Kamera",
+    "downloads": "Downloads",
+    "problems": "Probleme",
+    "settings": "Einstellungen",
+    "signOut": "Abmelden",
+    "main": "Hauptmenü",
+    "signIn": "Anmelden",
+    "about": "Über"
+  },
+  "login": {
+    "title": "Kamera verbinden",
+    "intro": "Verwende das Kamerakonto, das du in der Tapo-App erstellt hast.",
+    "host": "IP-Adresse der Kamera",
+    "username": "Benutzername des Kamerakontos",
+    "password": "Passwort des Kamerakontos",
+    "cloudToggle": "Mein Tapo-App-Passwort ist ein anderes",
+    "cloudPassword": "Tapo-App-Passwort",
+    "remember": "Auf diesem PC merken",
+    "show": "Anzeigen",
+    "hide": "Verbergen",
+    "connect": "Verbinden",
+    "connecting": "Verbindung wird hergestellt…",
+    "helpTitle": "Zum ersten Mal hier?",
+    "help1": "Öffne in der Tapo-App die Kamera und gehe zu Einstellungen → Erweiterte Einstellungen → Kamerakonto.",
+    "help2": "Lege dort einen Benutzernamen und ein Passwort fest. Das ist dein Kamerakonto.",
+    "help3": "Die Kamera und dieser PC müssen im selben Netzwerk sein.",
+    "missing": "Gib die IP-Adresse der Kamera, den Benutzernamen und das Passwort ein.",
+    "hostPlaceholder": "192.168.0.103",
+    "test": "Testen",
+    "testing": "Kamera wird gesucht…",
+    "testOk": "Kamera gefunden. Live-Video und Steuerungsverbindung antworten beide.",
+    "testNoVideo": "Unter dieser Adresse antwortet ein Gerät, aber nicht auf dem Video-Port. Prüfe, ob es wirklich die Kamera ist.",
+    "testNoControl": "Live-Video antwortet, aber die Steuerungsverbindung nicht. Aufnahmen werden möglicherweise nicht geladen.",
+    "testNone": "Unter dieser Adresse antwortet nichts. Prüfe die IP in der Tapo-App unter Geräteinformationen.",
+    "testBadHost": "Gib nur die Zahlen ein, zum Beispiel 192.168.0.103.",
+    "help4": "Die IP-Adresse findest du in der Tapo-App: Kamera öffnen → Einstellungen → Geräteinformationen.",
+    "checking": "Kamera wird gesucht…",
+    "signingIn": "Anmeldung läuft. Das kann bis zu 30 Sekunden dauern.",
+    "savedPassword": "Auf diesem PC gespeichert"
+  },
+  "camera": {
+    "live": "Live",
+    "liveTitle": "Live-Ansicht",
+    "clipTitle": "Aufnahme, {date} {time}",
+    "backToLive": "Zurück zu Live",
+    "hideSide": "Kalender und Aufnahmen ausblenden",
+    "showSide": "Kalender und Aufnahmen einblenden",
+    "showPicture": "Bild anzeigen",
+    "quality": "Qualität",
+    "hd": "HD",
+    "sd": "SD",
+    "stopped": "Live-Ansicht ist gestoppt.",
+    "livePaused": "Die Live-Ansicht ist pausiert, während eine Aufnahme heruntergeladen wird.",
+    "startLive": "Live-Ansicht starten",
+    "opening": "Video wird verbunden…",
+    "loadingClip": "Aufnahme wird geladen… {percent}%",
+    "waitingClip": "Wartet auf das Ende des aktuellen Downloads…",
+    "buffering": "Wird gepuffert…",
+    "playerStarting": "Player wird vorbereitet…",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "stop": "Stopp",
+    "back10": "10 Sekunden zurück",
+    "forward10": "10 Sekunden vor",
+    "mute": "Stummschalten",
+    "unmute": "Ton einschalten",
+    "volume": "Lautstärke",
+    "fullscreen": "Vollbild",
+    "exitFullscreen": "Vollbild beenden",
+    "position": "Position in der Aufnahme",
+    "model": "{model}",
+    "host": "Kamera unter {host}",
+    "retry": "Erneut versuchen",
+    "externalTip": "Für die flüssigste Wiedergabe mit Ton öffne diese Aufnahme in VLC oder einem anderen Videoplayer.",
+    "openExternal": "In anderem Player öffnen",
+    "screenshot": "Screenshot speichern",
+    "boxes": "Erkennungsrahmen anzeigen",
+    "screenshotSaved": "Screenshot gespeichert: {name}"
+  },
+  "privacy": {
+    "toggle": "Privatmodus",
+    "off": "Privatmodus",
+    "on": "Privatmodus aktiv",
+    "activeTitle": "Privatmodus ist aktiv",
+    "activeDetail": "Das Objektiv ist abgedeckt und die Live-Ansicht pausiert. Gespeicherte Aufnahmen kannst du weiterhin ansehen.",
+    "turnOff": "Privatmodus beenden",
+    "failed": "Privatmodus konnte nicht geändert werden."
+  },
+  "alarm": {
+    "toggle": "Manuelle Sirene",
+    "start": "Sirene",
+    "stop": "Sirene stoppen",
+    "confirmStart": "Alarmsirene der Kamera jetzt auslösen?",
+    "started": "Sirene ertönt.",
+    "stopped": "Sirene gestoppt.",
+    "failed": "Sirene konnte nicht gesteuert werden."
+  },
+  "camControls": {
+    "title": "Kamerasteuerung",
+    "button": "Steuerung",
+    "led": "Status-LED",
+    "flip": "Um 180° drehen",
+    "nightVision": "Nachtsicht",
+    "nvAuto": "Auto",
+    "nvOn": "Ein",
+    "nvOff": "Aus",
+    "speaker": "Kameralautsprecher",
+    "mic": "Kameramikrofon",
+    "micMute": "Stumm",
+    "failed": "Kameraeinstellung konnte nicht geändert werden."
+  },
+  "hub": {
+    "selectCamera": "Hub-Kamera",
+    "noLiveTitle": "Live-Ansicht für diese Hub-Kamera nicht verfügbar",
+    "noLiveDetail": "Akku- und Hub-gekoppelte Kameras bieten meist keinen RTSP-Livestream. Aufnahmen von der SD-Karte und Kamerasteuerungen kannst du trotzdem nutzen.",
+    "switchFailed": "Hub-Kamera konnte nicht gewechselt werden."
+  },
+  "calendar": {
+    "title": "Aufnahmen",
+    "previous": "Vorheriger Monat",
+    "next": "Nächster Monat",
+    "hasRecordings": "Hat Aufnahmen",
+    "today": "Heute",
+    "loading": "SD-Karte wird gelesen…",
+    "refresh": "Aktualisieren",
+    "weekdays": [
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa",
+      "So"
+    ],
+    "weekStart": 1,
+    "dayLabel": "{date}",
+    "dayLabelRec": "{date}, hat Aufnahmen",
+    "sdUsage": "SD-Karte: {used} / {total} GB",
+    "sdUsagePercent": "SD-Karte: {percent}% belegt",
+    "sdCard": "SD-Karte",
+    "sdStatus": {
+      "normal": "In Ordnung",
+      "full": "Voll",
+      "unformatted": "Formatierung nötig",
+      "formatting": "Wird formatiert…",
+      "offline": "Keine SD-Karte",
+      "insufficient": "Wenig Speicher",
+      "abnormal": "Fehler",
+      "unknown": "Unbekannt"
+    }
+  },
+  "clips": {
+    "title": "{date}",
+    "count": "{n} Aufnahmen",
+    "countOne": "1 Aufnahme",
+    "all": "Alle",
+    "newestFirst": "Neueste zuerst",
+    "oldestFirst": "Älteste zuerst",
+    "motion": "Bewegung",
+    "continuous": "Dauerhaft",
+    "detection": "Erkennung",
+    "types": {
+      "2": "Bewegung",
+      "3": "Kameramanipulation",
+      "4": "Linienüberschreitung",
+      "5": "Bereichseindringung",
+      "6": "Person",
+      "7": "Babyweinen",
+      "8": "Fahrzeug",
+      "9": "Haustier",
+      "10": "Alarm",
+      "11": "Hundegebell",
+      "12": "Katzenmiauen",
+      "13": "Glasbruch",
+      "14": "Rauchmelder",
+      "15": "Paket zugestellt",
+      "16": "Paket abgeholt",
+      "17": "Verpasster Klingelanruf",
+      "18": "Angenommener Klingelanruf",
+      "19": "Diebstahlschutz",
+      "23": "Baby hat Bereich verlassen",
+      "24": "Betreuungsperson",
+      "25": "Baby schläft",
+      "26": "Baby wach",
+      "27": "Gesicht verdeckt",
+      "28": "Sicherheitszone verlassen",
+      "30": "Baby bewegt sich",
+      "31": "Panoramavideo",
+      "33": "Tier",
+      "34": "Tür entriegelt",
+      "35": "Tor geöffnet",
+      "36": "Kohlenmonoxid-Alarm"
+    },
+    "filter": "Anzeigen",
+    "loading": "Aufnahmen werden geladen…",
+    "empty": "Keine Aufnahmen an diesem Tag.",
+    "emptyHint": "Wähle einen Tag mit Markierung aus.",
+    "emptyFilter": "Keine Aufnahmen dieser Art an diesem Tag.",
+    "play": "Abspielen",
+    "download": "Herunterladen",
+    "downloaded": "Heruntergeladen",
+    "queued": "Wartet",
+    "downloading": "{percent}%",
+    "failed": "Fehlgeschlagen",
+    "retry": "Erneut versuchen",
+    "length": "Dauer",
+    "start": "Beginn",
+    "end": "Ende",
+    "type": "Typ",
+    "actions": "Aktionen",
+    "downloadToPlay": "Aufnahme wird geladen…",
+    "until": "Bis {time}, {length}",
+    "playClip": "Aufnahme ab {time} abspielen",
+    "downloadClip": "Aufnahme ab {time} herunterladen"
+  },
+  "downloads": {
+    "title": "Downloads",
+    "folder": "Gespeichert in",
+    "changeFolder": "Ordner ändern",
+    "openFolder": "Ordner öffnen",
+    "clearFinished": "Abgeschlossene entfernen",
+    "empty": "In dieser Sitzung wurde noch nichts heruntergeladen.",
+    "emptyHint": "Wähle auf der Seite „Kamera“ eine Aufnahme aus und klicke auf „Herunterladen“.",
+    "clip": "Aufnahme",
+    "status": "Status",
+    "queued": "Wartet",
+    "downloading": "Wird heruntergeladen, {percent}%",
+    "done": "Gespeichert",
+    "failed": "Fehlgeschlagen",
+    "cancelled": "Abgebrochen",
+    "cancel": "Abbrechen",
+    "play": "Abspielen",
+    "showFile": "Im Ordner anzeigen",
+    "retry": "Erneut versuchen",
+    "finishedToast": "{name} gespeichert.",
+    "oneAtATime": "Die Kamera sendet immer nur eine Aufnahme gleichzeitig – weitere Downloads warten in der Reihe.",
+    "playing": "Wird abgespielt"
+  },
+  "problems": {
+    "title": "Probleme",
+    "intro": "Was schiefgelaufen ist, verständlich erklärt, und was du ausprobieren kannst.",
+    "empty": "Bisher keine Probleme.",
+    "whatToDo": "Was du versuchen kannst",
+    "technical": "Technische Details",
+    "copy": "Details kopieren",
+    "copied": "Kopiert",
+    "openLogs": "Protokollordner öffnen",
+    "clear": "Liste leeren",
+    "seeDetails": "Lösungsvorschläge ansehen",
+    "when": "{time}",
+    "code": "Code {code}"
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "language": "Sprache",
+    "languageAiNote": "Diese Übersetzungen wurden mit KI erstellt. Wenn etwas unnatürlich klingt oder nicht passt, reiche gerne eine Verbesserung auf GitHub ein.",
+    "languageContribute": "Auf GitHub mithelfen",
+    "languageHint": "Um eine Sprache hinzuzufügen, öffne den Sprachordner, kopiere _template.json unter neuem Namen (z. B. sv.json), übersetze die Texte und starte die App neu.",
+    "microphone": "Mikrofon",
+    "microphoneHint": "Wird für Zwei-Wege-Audio bei Kameras mit Lautsprecher verwendet.",
+    "microphoneDefault": "Systemstandard",
+    "microphoneRefresh": "Mikrofone aktualisieren",
+    "downloads": "Download-Ordner",
+    "cache": "Cache",
+    "cacheHint": "Angesehene Aufnahmen und Erkennungsbilder, damit sie erneut geöffnet werden können, ohne die Kamera abzufragen. Bleibt unter 1 GB; älteste Dateien werden zuerst gelöscht.",
+    "cacheUsed": "{size} belegt",
+    "clearCache": "Cache leeren",
+    "updates": "Updates",
+    "checkOnStart": "Beim Start nach einer neuen Version suchen",
+    "checkNow": "Jetzt prüfen",
+    "checking": "Wird geprüft…",
+    "upToDate": "Du verwendest die neueste Version.",
+    "updateFound": "Version {version} ist verfügbar.",
+    "checkFailed": "GitHub ist nicht erreichbar. Versuche es später erneut.",
+    "privacy": "Bei der Prüfung wird auf GitHub nach der neuesten Version gefragt. Es werden keine Kameradaten gesendet.",
+    "project": "Projektseite",
+    "pytapoPage": "pytapo auf GitHub",
+    "dataFolder": "App-Datenordner",
+    "languageFolder": "Sprachordner öffnen",
+    "camera": "Kamera",
+    "restart": "Kamera neu starten",
+    "restartHint": "Startet die Kamera neu, als würdest du den Stecker ziehen. Hilft, wenn sie nicht mehr aufnimmt oder antwortet. Sie ist etwa eine Minute offline, danach meldest du dich neu an.",
+    "restartConfirm": "Kamera jetzt neu starten? Sie stoppt die Aufnahme, ist etwa eine Minute offline und TapFeed meldet sich ab. Bereits gespeicherte Aufnahmen auf der SD-Karte bleiben erhalten.",
+    "restarting": "Die Kamera startet neu. Melde dich in etwa einer Minute wieder an."
+  },
+  "update": {
+    "title": "TapFeed {version} ist verfügbar",
+    "body": "Du hast {current}. Lade die neue Version von GitHub herunter und ersetze diese Datei.",
+    "download": "Herunterladen",
+    "later": "Später",
+    "skip": "Diese Version überspringen"
+  },
+  "common": {
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "retry": "Erneut versuchen",
+    "ok": "OK",
+    "notAvailable": "Nicht verfügbar"
+  },
+  "errors": {
+    "ERR_INPUT": {
+      "title": "Es fehlt noch etwas",
+      "explanation": "Gib die IP-Adresse der Kamera, den Benutzernamen des Kamerakontos und das zugehörige Passwort ein.",
+      "steps": []
+    },
+    "ERR_CLOUD_AUTH": {
+      "title": "Die Kamera hat die Anmeldung abgelehnt",
+      "explanation": "Beide Anmeldeverfahren wurden abgewiesen. Viele Kameras verlangen hier zusätzlich dein Tapo-App-Passwort, nicht nur das Passwort des Kamerakontos.",
+      "steps": [
+        "Setze ein Häkchen bei „Mein Tapo-App-Passwort ist ein anderes“ und gib das Passwort ein, das du in der Tapo-App nutzt.",
+        "Prüfe Benutzernamen und Passwort des Kamerakontos in der Tapo-App.",
+        "Warte zwischen den Versuchen eine Minute. Zu viele falsche Versuche sperren die Kamera vorübergehend."
+      ]
+    },
+    "ERR_CAMERA_LOCKED": {
+      "title": "Die Kamera ist für einige Minuten gesperrt",
+      "explanation": "Nach mehreren falschen Passwörtern akzeptiert die Kamera eine Zeit lang keine Anmeldungen.",
+      "steps": [
+        "Warte einige Minuten ohne weiteren Versuch. Jeder neue Versuch startet die Wartezeit neu.",
+        "Prüfe die Passwörter in der Tapo-App und verbinde dich dann einmal."
+      ]
+    },
+    "ERR_CLOUD_UNREACHABLE": {
+      "title": "Die Kamera hat nicht geantwortet",
+      "explanation": "Der PC konnte die Steuerungsverbindung der Kamera nicht erreichen.",
+      "steps": [
+        "Prüfe die IP-Adresse in der Tapo-App unter Geräteinformationen.",
+        "Stelle sicher, dass dieser PC und die Kamera im selben WLAN oder Netzwerk sind.",
+        "Erlaube TapFeed in der Windows-Firewall oder in deinem Virenschutz."
+      ]
+    },
+    "ERR_CLOUD_UNKNOWN": {
+      "title": "Die Kamera hat eine unbekannte Antwort gesendet",
+      "explanation": "Das kann bei sehr neuer Kamera-Firmware oder während eines Neustarts der Kamera vorkommen.",
+      "steps": [
+        "Warte eine Minute und verbinde dich erneut.",
+        "Falls du ein eigenes Tapo-App-Passwort hast, gib es ein.",
+        "Wenn das weiterhin passiert, kopiere die technischen Details und melde das Problem auf GitHub."
+      ]
+    },
+    "ERR_CONNECT_FAILED": {
+      "title": "Verbindung zur Kamera fehlgeschlagen",
+      "explanation": "Die Verbindung konnte aus einem unbekannten Grund nicht hergestellt werden.",
+      "steps": [
+        "Versuche es erneut.",
+        "Starte die Kamera neu, wenn es weiterhin fehlschlägt."
+      ]
+    },
+    "ERR_BAD_HOST": {
+      "title": "Diese IP-Adresse sieht nicht richtig aus",
+      "explanation": "Gib nur die Zahlen ein, zum Beispiel 192.168.0.103, ohne http:// oder Port.",
+      "steps": []
+    },
+    "ERR_CAMERA_TIMEOUT": {
+      "title": "Die Kamera antwortet zu langsam",
+      "explanation": "Die Kamera ist möglicherweise ausgelastet, startet neu oder ist zu weit vom Router entfernt.",
+      "steps": [
+        "Warte einen Moment und versuche es erneut.",
+        "Platziere die Kamera näher am Router oder starte sie neu."
+      ]
+    },
+    "ERR_CAMERA_UNREACHABLE": {
+      "title": "Keine Kamera unter dieser Adresse",
+      "explanation": "Unter dieser IP-Adresse kam innerhalb einiger Sekunden keine Antwort.",
+      "steps": [
+        "Prüfe die IP-Adresse in der Tapo-App: Kamera → Einstellungen → Geräteinformationen.",
+        "Stelle sicher, dass die Kamera eingeschaltet und im selben Netzwerk wie dieser PC ist.",
+        "Klicke neben der IP-Adresse auf „Testen“, um es erneut zu prüfen."
+      ]
+    },
+    "ERR_RTSP_AUTH": {
+      "title": "Anmeldung für Live-Ansicht abgelehnt",
+      "explanation": "Die Kamera hat Benutzername oder Passwort des Kamerakontos für Live-Video abgewiesen.",
+      "steps": [
+        "Prüfe das Kamerakonto in der Tapo-App: Kamera → Einstellungen → Erweiterte Einstellungen → Kamerakonto.",
+        "Melde dich ab und mit dem korrigierten Passwort wieder an."
+      ]
+    },
+    "ERR_RTSP_REFUSED": {
+      "title": "Die Kamera hat Live-Video abgelehnt",
+      "explanation": "Der Video-Port der Kamera (554) hat die Verbindung nicht angenommen.",
+      "steps": [
+        "Starte die Kamera neu.",
+        "Stelle sicher, dass keine Firewall Port 554 blockiert."
+      ]
+    },
+    "ERR_LIVE_REJECTED": {
+      "title": "Live-Video konnte nicht gestartet werden",
+      "explanation": "Die Kamera hat keinen Videostream gesendet.",
+      "steps": [
+        "Probiere die SD-Qualität aus.",
+        "Schließe andere Apps, die diese Kamera anzeigen, und starte die Live-Ansicht erneut."
+      ]
+    },
+    "ERR_PLAYBACK_OPEN": {
+      "title": "Diese Aufnahme konnte nicht abgespielt werden",
+      "explanation": "Die Datei fehlt oder ist beschädigt.",
+      "steps": [
+        "Lade die Aufnahme erneut herunter."
+      ]
+    },
+    "ERR_PLAYBACK": {
+      "title": "Wiedergabe gestoppt",
+      "explanation": "Der Player konnte diese Aktion nicht ausführen.",
+      "steps": [
+        "Versuche es erneut."
+      ]
+    },
+    "ERR_PLAYER_START": {
+      "title": "Der Videoplayer konnte nicht gestartet werden",
+      "explanation": "Ein Teil der App konnte auf diesem PC nicht entpackt oder geladen werden.",
+      "steps": [
+        "Schließe TapFeed und öffne es erneut.",
+        "Prüfe, ob dein Virenschutz Dateien im App-Datenordner blockiert oder entfernt hat."
+      ]
+    },
+    "ERR_PLAYER_STARTING": {
+      "title": "Der Player startet noch",
+      "explanation": "Warte eine Sekunde und versuche es dann erneut.",
+      "steps": []
+    },
+    "ERR_FILE_MISSING": {
+      "title": "Die Datei wurde nicht gefunden",
+      "explanation": "Sie wurde nach dem Herunterladen verschoben oder gelöscht.",
+      "steps": [
+        "Lade die Aufnahme erneut herunter."
+      ]
+    },
+    "ERR_NOT_CONNECTED": {
+      "title": "Nicht verbunden",
+      "explanation": "Melde dich zuerst an der Kamera an.",
+      "steps": []
+    },
+    "ERR_SD_NOT_AUTHENTICATED": {
+      "title": "Nicht mit der Kamera verbunden",
+      "explanation": "Die Verbindung zu den Kameraaufnahmen wurde unterbrochen.",
+      "steps": [
+        "Melde dich ab und wieder an."
+      ]
+    },
+    "ERR_NO_SD_CARD": {
+      "title": "Keine Speicherkarte gefunden",
+      "explanation": "Die Kamera hat keine microSD-Karte oder sie ist nicht formatiert.",
+      "steps": [
+        "Prüfe die Karte in der Tapo-App unter Speicher und Aufnahme."
+      ]
+    },
+    "ERR_SD_LOADING": {
+      "title": "Die Speicherkarte wird noch geladen",
+      "explanation": "Die Kamera liest nach einem Neustart ihre microSD-Karte ein.",
+      "steps": [
+        "Warte eine Minute und klicke dann auf „Aktualisieren“."
+      ]
+    },
+    "ERR_CAMERA_BUSY": {
+      "title": "Die Kamera ist beschäftigt",
+      "explanation": "Eine andere App oder ein Smartphone spielt bereits eine Aufnahme von dieser Kamera ab.",
+      "steps": [
+        "Beende die Wiedergabe in der Tapo-App auf deinem Smartphone.",
+        "Versuche es in einer Minute erneut."
+      ]
+    },
+    "ERR_SESSION_EXPIRED": {
+      "title": "Die Kamera hat die Sitzung beendet",
+      "explanation": "Das passiert nach einiger Zeit oder wenn die Kamera neu startet.",
+      "steps": [
+        "Melde dich ab und wieder an."
+      ]
+    },
+    "ERR_RECORDINGS_FAILED": {
+      "title": "Aufnahmen konnten nicht geladen werden",
+      "explanation": "Die Kamera hat keine Liste der Aufnahmen gesendet.",
+      "steps": [
+        "Klicke auf „Aktualisieren“.",
+        "Melde dich ab und wieder an, wenn es weiterhin fehlschlägt."
+      ]
+    },
+    "ERR_REFRESH_FAILED": {
+      "title": "Aktualisierung fehlgeschlagen",
+      "explanation": "Die Kamera hat keine Liste der Aufnahmetage gesendet.",
+      "steps": [
+        "Versuche es in einem Moment erneut."
+      ]
+    },
+    "ERR_DOWNLOAD_EMPTY": {
+      "title": "Die Kamera hat kein Video für diese Aufnahme gesendet",
+      "explanation": "Die Aufnahme läuft möglicherweise noch oder wurde auf der Karte überschrieben.",
+      "steps": [
+        "Warte, bis die Aufnahme beendet ist, und versuche es erneut.",
+        "Wähle eine andere Aufnahme."
+      ]
+    },
+    "ERR_DOWNLOAD_FAILED": {
+      "title": "Download fehlgeschlagen",
+      "explanation": "Die Kamera hat das Senden der Aufnahme abgebrochen.",
+      "steps": [
+        "Klicke auf „Erneut versuchen“."
+      ]
+    },
+    "ERR_DOWNLOAD_NETWORK": {
+      "title": "Verbindung während des Downloads abgebrochen",
+      "explanation": "Die WLAN-Verbindung zur Kamera wurde unterbrochen.",
+      "steps": [
+        "Klicke auf „Erneut versuchen“.",
+        "Platziere die Kamera näher am Router."
+      ]
+    },
+    "ERR_DISK_FULL": {
+      "title": "Speicherplatz voll",
+      "explanation": "Im Download-Ordner ist kein Speicherplatz mehr frei.",
+      "steps": [
+        "Gib Speicherplatz frei oder wähle in den Einstellungen einen anderen Ordner."
+      ]
+    },
+    "ERR_STORAGE_PERM": {
+      "title": "Dieser Ordner kann nicht verwendet werden",
+      "explanation": "Die App darf dort keine Dateien speichern.",
+      "steps": [
+        "Wähle einen eigenen Ordner, zum Beispiel unter Dokumente."
+      ]
+    },
+    "ERR_CREDENTIAL_STORE": {
+      "title": "Das Passwort konnte nicht gespeichert werden",
+      "explanation": "Die Windows-Anmeldeinformationsverwaltung hat das Speichern abgelehnt. Du bist trotzdem verbunden.",
+      "steps": [
+        "Entferne das Häkchen bei „Auf diesem PC merken“ oder prüfe die Anmeldeinformationsverwaltung in den Windows-Einstellungen."
+      ]
+    },
+    "ERR_HELPER_START": {
+      "title": "Die Kameraverbindung konnte nicht gestartet werden",
+      "explanation": "Ein Teil der App konnte auf diesem PC nicht entpackt werden oder wurde blockiert.",
+      "steps": [
+        "Schließe TapFeed und öffne es erneut.",
+        "Prüfe, ob dein Virenschutz tapo-helper.exe in Quarantäne verschoben hat."
+      ]
+    },
+    "ERR_HELPER_STOPPED": {
+      "title": "Die Kameraverbindung wurde beendet",
+      "explanation": "Der Teil der App, der mit der Kamera kommuniziert, wurde unerwartet geschlossen.",
+      "steps": [
+        "Melde dich ab und wieder an."
+      ]
+    },
+    "ERR_UPDATE_CHECK": {
+      "title": "Suche nach Updates fehlgeschlagen",
+      "explanation": "GitHub konnte nicht erreicht werden.",
+      "steps": [
+        "Prüfe deine Internetverbindung und versuche es später erneut."
+      ]
+    },
+    "ERR_SETTINGS": {
+      "title": "Einstellungen konnten nicht gespeichert werden",
+      "explanation": "Die Einstellungsdatei konnte nicht geschrieben werden.",
+      "steps": [
+        "Schließe andere Instanzen von TapFeed und versuche es erneut."
+      ]
+    },
+    "ERR_UNKNOWN": {
+      "title": "Etwas ist schiefgelaufen",
+      "explanation": "Die App konnte nicht genau feststellen, was passiert ist.",
+      "steps": [
+        "Versuche es erneut.",
+        "Wenn das weiterhin passiert, kopiere die technischen Details und melde das Problem auf GitHub."
+      ]
+    },
+    "ERR_SCREENSHOT": {
+      "title": "Der Screenshot wurde nicht gespeichert",
+      "explanation": "Das Bild konnte nicht im Download-Ordner gespeichert werden.",
+      "steps": [
+        "Prüfe in den Einstellungen, ob der Download-Ordner existiert und genug Speicherplatz frei ist."
+      ]
+    },
+    "ERR_NOTHING_PLAYING": {
+      "title": "Es läuft gerade kein Video",
+      "explanation": "Starte die Live-Ansicht oder spiele eine Aufnahme ab, bevor du einen Screenshot machst.",
+      "steps": []
+    },
+    "ERR_PTZ_UNSUPPORTED": {
+      "title": "Diese Kamera kann nicht geschwenkt werden",
+      "explanation": "Sie hat keinen Schwenk- und Neigemotor, daher sind die Bewegungssteuerungen ausgeblendet.",
+      "steps": []
+    },
+    "ERR_PTZ_MOVE": {
+      "title": "Die Kamera hat sich nicht bewegt",
+      "explanation": "Sie hat möglicherweise das Ende ihres Bewegungsbereichs erreicht oder ist beschäftigt.",
+      "steps": [
+        "Versuche die andere Richtung.",
+        "Warte einen Moment und versuche es erneut."
+      ]
+    },
+    "ERR_PTZ_PRESET_MISSING": {
+      "title": "Gespeicherte Position nicht mehr verfügbar",
+      "explanation": "Die Kamera meldet, dass diese Position gelöscht wurde oder nicht mehr gültig ist.",
+      "steps": [
+        "Öffne die Tapo-App, speichere diese Ansicht erneut und melde dich wieder an."
+      ]
+    },
+    "ERR_PTZ_PRESET_SAVE": {
+      "title": "Position konnte nicht gespeichert werden",
+      "explanation": "Die Kamera hat das Speichern der aktuellen Ansicht abgelehnt (möglicherweise ist die maximale Anzahl erreicht).",
+      "steps": [
+        "Entferne eine nicht benötigte Position und versuche es erneut."
+      ]
+    },
+    "ERR_PTZ_PRESET_DELETE": {
+      "title": "Gespeicherte Position konnte nicht entfernt werden",
+      "explanation": "Die Kamera hat das Entfernen dieser Position abgelehnt.",
+      "steps": [
+        "Versuche es erneut oder entferne sie in der Tapo-App."
+      ]
+    },
+    "ERR_PRIVACY_FAILED": {
+      "title": "Privatmodus konnte nicht geändert werden",
+      "explanation": "Die Kamera hat die Änderung des Privatmodus nicht angenommen.",
+      "steps": [
+        "Warte einen Moment und versuche es erneut."
+      ]
+    },
+    "ERR_ALARM_FAILED": {
+      "title": "Sirene konnte nicht gesteuert werden",
+      "explanation": "Die Kamera hat den Befehl für die manuelle Sirene nicht angenommen.",
+      "steps": [
+        "Prüfe, ob Alarm/Sirene von diesem Modell unterstützt wird, und versuche es erneut."
+      ]
+    },
+    "ERR_CAMERA_CONTROL": {
+      "title": "Kamera hat diese Einstellung abgelehnt",
+      "explanation": "Die Firmware dieser Kamera hat die Änderung nicht akzeptiert.",
+      "steps": [
+        "Versuche es erneut oder ändere die Einstellung in der Tapo-App, falls dieses Modell sie einschränkt."
+      ]
+    },
+    "ERR_TALK_UNSUPPORTED": {
+      "title": "Zwei-Wege-Audio nicht verfügbar",
+      "explanation": "Diese Kamera unterstützt kein Sprechen über den Lautsprecher.",
+      "steps": []
+    },
+    "ERR_TALK_BUSY": {
+      "title": "Der Kameralautsprecher ist belegt",
+      "explanation": "Eine andere App oder ein anderes Gerät spricht bereits über diese Kamera.",
+      "steps": [
+        "Schließe die Tapo-App auf deinem Smartphone und versuche es erneut."
+      ]
+    },
+    "ERR_TALK_FAILED": {
+      "title": "Zwei-Wege-Audio beendet",
+      "explanation": "Die Kamera konnte die Lautsprecherverbindung nicht aufrechterhalten.",
+      "steps": [
+        "Stelle sicher, dass dein Tapo-App-Passwort beim Anmelden eingegeben wurde.",
+        "Klicke erneut auf „Sprechen“."
+      ]
+    },
+    "ERR_MIC_DENIED": {
+      "title": "Mikrofonzugriff verweigert",
+      "explanation": "TapFeed benötigt Zugriff auf dein Mikrofon, um über die Kamera zu sprechen.",
+      "steps": [
+        "Erlaube den Mikrofonzugriff für Desktop-Apps in den Windows-Einstellungen unter Datenschutz und Sicherheit → Mikrofon.",
+        "Klicke erneut auf „Sprechen“."
+      ]
+    },
+    "ERR_MIC_UNAVAILABLE": {
+      "title": "Kein Mikrofon gefunden",
+      "explanation": "Windows hat auf diesem PC kein funktionierendes Mikrofon gemeldet.",
+      "steps": [
+        "Schließe ein Mikrofon an oder schalte es ein und klicke dann erneut auf „Sprechen“."
+      ]
+    }
+  },
+  "about": {
+    "title": "Über",
+    "intro": "TapFeed zeigt deine Tapo-Kamera live an und lässt dich Aufnahmen von der Speicherkarte durchsuchen, abspielen und speichern.",
+    "thanksTitle": "Danke",
+    "thanksUse": "Vielen Dank, dass du TapFeed nutzt.",
+    "coffee": "Gefällt dir das Projekt? Spendiere mir gerne einen Kaffee!",
+    "coffeeLink": "Einen Kaffee spendieren",
+    "bugs": "Einen Fehler gefunden? Öffne die Issues-Seite und wähle „New issue“.",
+    "bugsLink": "Fehler melden",
+    "credits": "Kameraverbindung mit pytapo von Juraj Nyíri. Videowiedergabe mit mpv.",
+    "heading": "TapFeed (Ehemals Tapo-Viewer)",
+    "palestineAlt": "Free Palestine"
+  },
+  "ptz": {
+    "title": "Kamera bewegen",
+    "left": "Nach links drehen",
+    "right": "Nach rechts drehen",
+    "up": "Nach oben neigen",
+    "down": "Nach unten neigen",
+    "presets": "Gespeicherte Positionen",
+    "managePresets": "Positionen speichern oder entfernen",
+    "namePlaceholder": "Name für aktuelle Ansicht",
+    "saveCurrent": "Aktuelle speichern",
+    "noPresets": "Noch keine Positionen gespeichert.",
+    "deletePreset": "Entfernen",
+    "presetSaved": "Position gespeichert.",
+    "presetDeleted": "Position entfernt.",
+    "presetFailed": "Gespeicherte Positionen konnten nicht aktualisiert werden.",
+    "edge": "Die Kamera hat sich nicht bewegt. Sie hat möglicherweise das Ende ihres Bereichs erreicht."
+  },
+  "talk": {
+    "start": "Sprechen",
+    "stop": "Sprechen beenden",
+    "talking": "Spricht",
+    "connecting": "Verbindung wird hergestellt…",
+    "live": "Mikrofon aktiv"
+  }
+}

@@ -3,6 +3,13 @@
   "languages": [
     { "code": "en", "name": "English" },
     { "code": "bn", "name": "বাংলা" },
+    { "code": "de", "name": "Deutsch" },
+    { "code": "es", "name": "Español" },
+    { "code": "fr", "name": "Français" },
+    { "code": "it", "name": "Italiano" },
+    { "code": "ja", "name": "日本語" },
+    { "code": "pl", "name": "Polski" },
+    { "code": "pt-BR", "name": "Português (Brasil)" },
     { "code": "tr", "name": "Türkçe" }
   ]
 }

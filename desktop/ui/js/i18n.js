@@ -31,10 +31,20 @@ export async function initI18n(preferred) {
 }
 
 export async function setLanguage(next) {
+  const wanted = String(next || "en").trim() || "en";
+  const wantedLow = wanted.toLowerCase();
+  const userKey = Object.keys(userLocales).find((k) => k.toLowerCase() === wantedLow);
+  const bundled = languages.find((l) => l.code.toLowerCase() === wantedLow);
+  let resolved = wanted;
   let data = null;
-  if (userLocales[next]) data = userLocales[next];
-  else if (languages.some((l) => l.code === next) && next !== "en") data = await readJson(`locales/${next}.json`).catch(() => null);
-  code = data ? next : "en";
+  if (userKey) {
+    resolved = userKey;
+    data = userLocales[userKey];
+  } else if (bundled && bundled.code !== "en") {
+    resolved = bundled.code;
+    data = await readJson(`locales/${bundled.code}.json`).catch(() => null);
+  }
+  code = data ? resolved : "en";
   current = data || english;
   document.documentElement.lang = code;
   document.documentElement.dir = lookup(current, "_meta.direction") || "ltr";

@@ -1,0 +1,719 @@
+{
+  "_meta": {
+    "code": "it",
+    "name": "Italiano",
+    "direction": "ltr",
+    "note": "Copia questo file per aggiungere una lingua. Traduci i valori mantenendo intatte le chiavi e i {placeholders}."
+  },
+  "app": {
+    "name": "TapFeed",
+    "loading": "Avvio in corso…",
+    "formerly": "Precedentemente chiamato Tapo-Viewer"
+  },
+  "nav": {
+    "camera": "Telecamera",
+    "downloads": "Download",
+    "problems": "Problemi",
+    "settings": "Impostazioni",
+    "signOut": "Disconnetti",
+    "main": "Principale",
+    "signIn": "Accedi",
+    "about": "Informazioni"
+  },
+  "login": {
+    "title": "Connetti la telecamera",
+    "intro": "Usa l'Account telecamera che hai creato nell'app Tapo.",
+    "host": "Indirizzo IP della telecamera",
+    "username": "Nome utente Account telecamera",
+    "password": "Password Account telecamera",
+    "cloudToggle": "La password dell'app Tapo è diversa",
+    "cloudPassword": "Password dell'app Tapo",
+    "remember": "Ricorda su questo PC",
+    "show": "Mostra",
+    "hide": "Nascondi",
+    "connect": "Connetti",
+    "connecting": "Connessione in corso…",
+    "helpTitle": "Prima volta?",
+    "help1": "Nell'app Tapo apri la telecamera, poi Impostazioni, Impostazioni avanzate, Account telecamera.",
+    "help2": "Crea lì un nome utente e una password: è questo l'Account telecamera.",
+    "help3": "La telecamera e questo PC devono essere sulla stessa rete.",
+    "missing": "Inserisci indirizzo IP della telecamera, nome utente e password.",
+    "hostPlaceholder": "192.168.0.103",
+    "test": "Verifica",
+    "testing": "Ricerca della telecamera…",
+    "testOk": "Telecamera trovata. Sia il video in diretta sia la connessione di controllo rispondono.",
+    "testNoVideo": "Qualcosa risponde a questo indirizzo, ma non sulla porta del video in diretta. Verifica che sia la telecamera.",
+    "testNoControl": "Il video in diretta risponde, ma la connessione di controllo no. Le registrazioni potrebbero non caricarsi.",
+    "testNone": "Nessuna risposta a questo indirizzo. Controlla l'IP nell'app Tapo in Info dispositivo.",
+    "testBadHost": "Inserisci solo i numeri, ad esempio 192.168.0.103.",
+    "help4": "L'IP della telecamera si trova nell'app Tapo: apri la telecamera, poi Impostazioni, Info dispositivo.",
+    "checking": "Ricerca della telecamera…",
+    "signingIn": "Accesso in corso. Potrebbe richiedere fino a 30 secondi.",
+    "savedPassword": "Salvata su questo PC"
+  },
+  "camera": {
+    "live": "Diretta",
+    "liveTitle": "Vista in diretta",
+    "clipTitle": "Registrazione, {date} {time}",
+    "backToLive": "Torna alla diretta",
+    "hideSide": "Nascondi calendario e registrazioni",
+    "showSide": "Mostra calendario e registrazioni",
+    "showPicture": "Mostra l'immagine",
+    "quality": "Qualità",
+    "hd": "HD",
+    "sd": "SD",
+    "stopped": "La vista in diretta è ferma.",
+    "livePaused": "La vista in diretta è in pausa durante il download di una registrazione.",
+    "startLive": "Avvia vista in diretta",
+    "opening": "Connessione al video…",
+    "loadingClip": "Caricamento registrazione… {percent}%",
+    "waitingClip": "In attesa che termini il download corrente…",
+    "buffering": "Buffering…",
+    "playerStarting": "Preparazione del lettore…",
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "stop": "Ferma",
+    "back10": "Indietro di 10 secondi",
+    "forward10": "Avanti di 10 secondi",
+    "mute": "Disattiva audio",
+    "unmute": "Riattiva audio",
+    "volume": "Volume",
+    "fullscreen": "Schermo intero",
+    "exitFullscreen": "Esci da schermo intero",
+    "position": "Posizione nella registrazione",
+    "model": "{model}",
+    "host": "Telecamera su {host}",
+    "retry": "Riprova",
+    "externalTip": "Per una riproduzione più fluida e con audio, apri questa registrazione in VLC o in un altro lettore video.",
+    "openExternal": "Apri in un altro lettore",
+    "screenshot": "Salva schermata",
+    "boxes": "Mostra riquadri di rilevamento",
+    "screenshotSaved": "Schermata salvata: {name}"
+  },
+  "privacy": {
+    "toggle": "Modalità privacy",
+    "off": "Privacy",
+    "on": "Privacy attiva",
+    "activeTitle": "La modalità privacy è attiva",
+    "activeDetail": "L'obiettivo della telecamera è coperto e la diretta è in pausa. Puoi comunque sfogliare e riprodurre le registrazioni salvate.",
+    "turnOff": "Disattiva modalità privacy",
+    "failed": "Impossibile cambiare la modalità privacy."
+  },
+  "alarm": {
+    "toggle": "Sirena manuale",
+    "start": "Sirena",
+    "stop": "Ferma sirena",
+    "confirmStart": "Attivare ora la sirena di allarme della telecamera?",
+    "started": "Sirena attiva.",
+    "stopped": "Sirena fermata.",
+    "failed": "Impossibile controllare la sirena."
+  },
+  "camControls": {
+    "title": "Controlli telecamera",
+    "button": "Controlli",
+    "led": "LED di stato",
+    "flip": "Capovolgi 180°",
+    "nightVision": "Visione notturna",
+    "nvAuto": "Auto",
+    "nvOn": "Attiva",
+    "nvOff": "Disattiva",
+    "speaker": "Altoparlante telecamera",
+    "mic": "Microfono telecamera",
+    "micMute": "Muto",
+    "failed": "Impossibile aggiornare l'impostazione della telecamera."
+  },
+  "hub": {
+    "selectCamera": "Telecamera Hub",
+    "noLiveTitle": "Vista in diretta non disponibile per questa telecamera Hub",
+    "noLiveDetail": "Le telecamere a batteria e quelle abbinate a un Hub di solito non forniscono uno streaming RTSP in diretta. Puoi comunque sfogliare e riprodurre le registrazioni su scheda SD e usare i controlli della telecamera.",
+    "switchFailed": "Impossibile cambiare telecamera Hub."
+  },
+  "calendar": {
+    "title": "Registrazioni",
+    "previous": "Mese precedente",
+    "next": "Mese successivo",
+    "hasRecordings": "Contiene registrazioni",
+    "today": "Oggi",
+    "loading": "Lettura della scheda SD…",
+    "refresh": "Aggiorna",
+    "weekdays": [
+      "Lu",
+      "Ma",
+      "Me",
+      "Gi",
+      "Ve",
+      "Sa",
+      "Do"
+    ],
+    "weekStart": 1,
+    "dayLabel": "{date}",
+    "dayLabelRec": "{date}, contiene registrazioni",
+    "sdUsage": "Scheda SD: {used} / {total} GB",
+    "sdUsagePercent": "Scheda SD: {percent}% utilizzato",
+    "sdCard": "Scheda SD",
+    "sdStatus": {
+      "normal": "Integra",
+      "full": "Piena",
+      "unformatted": "Da formattare",
+      "formatting": "Formattazione…",
+      "offline": "Nessuna scheda SD",
+      "insufficient": "Spazio insufficiente",
+      "abnormal": "Errore",
+      "unknown": "Sconosciuto"
+    }
+  },
+  "clips": {
+    "title": "{date}",
+    "count": "{n} registrazioni",
+    "countOne": "1 registrazione",
+    "all": "Tutte",
+    "newestFirst": "Più recenti prima",
+    "oldestFirst": "Meno recenti prima",
+    "motion": "Movimento",
+    "continuous": "Continua",
+    "detection": "Rilevamento",
+    "types": {
+      "2": "Movimento",
+      "3": "Manomissione telecamera",
+      "4": "Attraversamento linea",
+      "5": "Intrusione area",
+      "6": "Persona",
+      "7": "Pianto neonato",
+      "8": "Veicolo",
+      "9": "Animale domestico",
+      "10": "Allarme",
+      "11": "Abbaio cane",
+      "12": "Miagolio gatto",
+      "13": "Rottura vetri",
+      "14": "Allarme fumo",
+      "15": "Pacco consegnato",
+      "16": "Pacco ritirato",
+      "17": "Chiamata campanello persa",
+      "18": "Chiamata campanello risposta",
+      "19": "Antifurto",
+      "23": "Neonato uscito",
+      "24": "Assistente",
+      "25": "Neonato addormentato",
+      "26": "Neonato sveglio",
+      "27": "Volto coperto",
+      "28": "Uscito dalla zona sicura",
+      "30": "Movimento neonato",
+      "31": "Video panoramico",
+      "33": "Animale",
+      "34": "Porta sbloccata",
+      "35": "Cancello aperto",
+      "36": "Allarme monossido di carbonio"
+    },
+    "filter": "Mostra",
+    "loading": "Caricamento registrazioni…",
+    "empty": "Nessuna registrazione in questo giorno.",
+    "emptyHint": "Scegli un giorno con un segno sotto la data.",
+    "emptyFilter": "Nessuna registrazione di questo tipo in questo giorno.",
+    "play": "Riproduci",
+    "download": "Scarica",
+    "downloaded": "Scaricata",
+    "queued": "In attesa",
+    "downloading": "{percent}%",
+    "failed": "Non riuscita",
+    "retry": "Riprova",
+    "length": "Durata",
+    "start": "Inizio",
+    "end": "Fine",
+    "type": "Tipo",
+    "actions": "Azioni",
+    "downloadToPlay": "Caricamento registrazione…",
+    "until": "Fino alle {time}, {length}",
+    "playClip": "Riproduci registrazione delle {time}",
+    "downloadClip": "Scarica registrazione delle {time}"
+  },
+  "downloads": {
+    "title": "Download",
+    "folder": "Salvati in",
+    "changeFolder": "Cambia cartella",
+    "openFolder": "Apri cartella",
+    "clearFinished": "Pulisci completati",
+    "empty": "Nessun download in questa sessione.",
+    "emptyHint": "Scegli una registrazione nella pagina Telecamera e seleziona Scarica.",
+    "clip": "Registrazione",
+    "status": "Stato",
+    "queued": "In attesa",
+    "downloading": "Download in corso, {percent}%",
+    "done": "Salvata",
+    "failed": "Non riuscito",
+    "cancelled": "Annullato",
+    "cancel": "Annulla",
+    "play": "Riproduci",
+    "showFile": "Mostra nella cartella",
+    "retry": "Riprova",
+    "finishedToast": "Salvato {name}.",
+    "oneAtATime": "La telecamera invia una registrazione alla volta, quindi i download attendono il proprio turno.",
+    "playing": "In riproduzione"
+  },
+  "problems": {
+    "title": "Problemi",
+    "intro": "Cosa è andato storto, in parole semplici, e cosa provare.",
+    "empty": "Nessun problema finora.",
+    "whatToDo": "Cosa provare",
+    "technical": "Dettagli tecnici",
+    "copy": "Copia dettagli",
+    "copied": "Copiati",
+    "openLogs": "Apri cartella log",
+    "clear": "Svuota elenco",
+    "seeDetails": "Vedi cosa provare",
+    "when": "{time}",
+    "code": "Codice {code}"
+  },
+  "settings": {
+    "title": "Impostazioni",
+    "language": "Lingua",
+    "languageAiNote": "Queste traduzioni sono state scritte con l'AI. Se qualcosa suona innaturale o poco chiaro, puoi contribuire con una correzione su GitHub.",
+    "languageContribute": "Contribuisci su GitHub",
+    "languageHint": "Per aggiungere una lingua, apri la cartella delle lingue, copia _template.json con un nuovo nome come sv.json, traduci il testo e riavvia l'app.",
+    "microphone": "Microfono",
+    "microphoneHint": "Usato per l'audio bidirezionale sulle telecamere con altoparlante.",
+    "microphoneDefault": "Predefinito di sistema",
+    "microphoneRefresh": "Aggiorna microfoni",
+    "downloads": "Cartella download",
+    "cache": "Cache",
+    "cacheHint": "Registrazioni già viste e immagini di rilevamento, per riaprirle senza richiederle alla telecamera. Mantenuta sotto 1 GB; i file più vecchi vengono eliminati per primi.",
+    "cacheUsed": "{size} utilizzati",
+    "clearCache": "Svuota cache",
+    "updates": "Aggiornamenti",
+    "checkOnStart": "Controlla nuove versioni all'avvio dell'app",
+    "checkNow": "Controlla ora",
+    "checking": "Controllo in corso…",
+    "upToDate": "Hai già l'ultima versione.",
+    "updateFound": "È disponibile la versione {version}.",
+    "checkFailed": "Impossibile raggiungere GitHub. Riprova più tardi.",
+    "privacy": "Il controllo chiede a GitHub solo l'ultima versione rilasciata. Non invia alcun dato della telecamera.",
+    "project": "Pagina del progetto",
+    "pytapoPage": "pytapo su GitHub",
+    "dataFolder": "Cartella dati app",
+    "languageFolder": "Apri cartella lingue",
+    "camera": "Telecamera",
+    "restart": "Riavvia telecamera",
+    "restartHint": "Spegne e riaccende la telecamera, come scollegarla dalla corrente. Utile quando smette di registrare o non risponde. Rimane offline per circa un minuto e poi dovrai accedere di nuovo.",
+    "restartConfirm": "Riavviare ora la telecamera? Smetterà di registrare, resterà offline per circa un minuto e TapFeed si disconnetterà. Le registrazioni già presenti sulla scheda SD non verranno toccate.",
+    "restarting": "La telecamera si sta riavviando. Accedi di nuovo tra circa un minuto."
+  },
+  "update": {
+    "title": "TapFeed {version} è disponibile",
+    "body": "Hai la versione {current}. Scarica la nuova versione da GitHub e sostituisci questo file.",
+    "download": "Scarica",
+    "later": "Più tardi",
+    "skip": "Salta questa versione"
+  },
+  "common": {
+    "close": "Chiudi",
+    "cancel": "Annulla",
+    "retry": "Riprova",
+    "ok": "OK",
+    "notAvailable": "Non disponibile"
+  },
+  "errors": {
+    "ERR_INPUT": {
+      "title": "Manca qualcosa",
+      "explanation": "Inserisci l'indirizzo IP della telecamera, il nome utente dell'Account telecamera e la relativa password.",
+      "steps": []
+    },
+    "ERR_CLOUD_AUTH": {
+      "title": "La telecamera non ha accettato l'accesso",
+      "explanation": "Entrambi i metodi di accesso sono stati rifiutati. Molte telecamere richiedono qui la password dell'app Tapo, non solo quella dell'Account telecamera.",
+      "steps": [
+        "Spunta «La password dell'app Tapo è diversa» e inserisci la password che usi nell'app Tapo.",
+        "Controlla nome utente e password dell'Account telecamera nell'app Tapo.",
+        "Attendi un minuto tra un tentativo e l'altro. Troppi tentativi errati bloccano la telecamera per qualche minuto."
+      ]
+    },
+    "ERR_CAMERA_LOCKED": {
+      "title": "La telecamera è bloccata per alcuni minuti",
+      "explanation": "Dopo diversi tentativi con password errata la telecamera smette di accettare accessi per un po'.",
+      "steps": [
+        "Attendi diversi minuti senza riprovare. Ogni tentativo fa ripartire l'attesa.",
+        "Verifica le password nell'app Tapo, poi connettiti una sola volta."
+      ]
+    },
+    "ERR_CLOUD_UNREACHABLE": {
+      "title": "La telecamera non ha risposto",
+      "explanation": "Il PC non è riuscito a raggiungere la connessione di controllo della telecamera.",
+      "steps": [
+        "Controlla l'indirizzo IP nell'app Tapo in Info dispositivo.",
+        "Assicurati che questo PC e la telecamera siano sulla stessa rete Wi-Fi o locale.",
+        "Consenti TapFeed in Windows Firewall o nel tuo antivirus."
+      ]
+    },
+    "ERR_CLOUD_UNKNOWN": {
+      "title": "La telecamera ha dato una risposta che l'app non comprende",
+      "explanation": "Può accadere con firmware molto recenti o mentre la telecamera si sta riavviando.",
+      "steps": [
+        "Attendi un minuto e riconnettiti.",
+        "Se hai una password separata per l'app Tapo, inseriscila.",
+        "Se il problema persiste, copia i dettagli tecnici e segnalalo su GitHub."
+      ]
+    },
+    "ERR_CONNECT_FAILED": {
+      "title": "Impossibile connettersi alla telecamera",
+      "explanation": "La connessione non è riuscita per un motivo che l'app non ha potuto individuare.",
+      "steps": [
+        "Riprova.",
+        "Riavvia la telecamera se continua a non riuscire."
+      ]
+    },
+    "ERR_BAD_HOST": {
+      "title": "L'indirizzo IP non sembra valido",
+      "explanation": "Inserisci solo i numeri, come 192.168.0.103, senza http:// né numero di porta.",
+      "steps": []
+    },
+    "ERR_CAMERA_TIMEOUT": {
+      "title": "La telecamera ha impiegato troppo tempo a rispondere",
+      "explanation": "La telecamera potrebbe essere occupata, in riavvio o troppo lontana dal router.",
+      "steps": [
+        "Attendi un momento e riprova.",
+        "Avvicina la telecamera al router oppure riavviala."
+      ]
+    },
+    "ERR_CAMERA_UNREACHABLE": {
+      "title": "Nessuna telecamera a questo indirizzo",
+      "explanation": "Nessun dispositivo ha risposto a questo indirizzo IP entro pochi secondi.",
+      "steps": [
+        "Controlla l'indirizzo IP nell'app Tapo: telecamera, Impostazioni, Info dispositivo.",
+        "Assicurati che la telecamera sia accesa e sulla stessa rete di questo PC.",
+        "Seleziona Verifica accanto all'indirizzo IP per controllare di nuovo."
+      ]
+    },
+    "ERR_RTSP_AUTH": {
+      "title": "Accesso alla vista in diretta rifiutato",
+      "explanation": "La telecamera ha rifiutato nome utente o password dell'Account telecamera per il video in diretta.",
+      "steps": [
+        "Controlla l'Account telecamera nell'app Tapo: telecamera, Impostazioni, Impostazioni avanzate, Account telecamera.",
+        "Disconnettiti e accedi di nuovo con la password corretta."
+      ]
+    },
+    "ERR_RTSP_REFUSED": {
+      "title": "La telecamera ha rifiutato il video in diretta",
+      "explanation": "La porta video della telecamera (554) non ha accettato la connessione.",
+      "steps": [
+        "Riavvia la telecamera.",
+        "Assicurati che nessun firewall blocchi la porta 554."
+      ]
+    },
+    "ERR_LIVE_REJECTED": {
+      "title": "Il video in diretta non si è avviato",
+      "explanation": "La telecamera non ha inviato alcuno stream video.",
+      "steps": [
+        "Prova la qualità SD.",
+        "Chiudi le altre app che stanno guardando questa telecamera, poi riavvia la diretta."
+      ]
+    },
+    "ERR_PLAYBACK_OPEN": {
+      "title": "Impossibile riprodurre questa registrazione",
+      "explanation": "Il file è mancante o danneggiato.",
+      "steps": [
+        "Scarica di nuovo la registrazione."
+      ]
+    },
+    "ERR_PLAYBACK": {
+      "title": "Riproduzione interrotta",
+      "explanation": "Il lettore non è riuscito a eseguire questa azione.",
+      "steps": [
+        "Riprova."
+      ]
+    },
+    "ERR_PLAYER_START": {
+      "title": "Impossibile avviare il lettore video",
+      "explanation": "Una parte dell'app non è stata estratta o caricata su questo PC.",
+      "steps": [
+        "Chiudi TapFeed e riaprilo.",
+        "Assicurati che l'antivirus non abbia bloccato o rimosso file nella cartella dati dell'app."
+      ]
+    },
+    "ERR_PLAYER_STARTING": {
+      "title": "Il lettore si sta ancora avviando",
+      "explanation": "Attendi un secondo e riprova.",
+      "steps": []
+    },
+    "ERR_FILE_MISSING": {
+      "title": "Il file non esiste più",
+      "explanation": "È stato spostato o eliminato dopo il download.",
+      "steps": [
+        "Scarica di nuovo la registrazione."
+      ]
+    },
+    "ERR_NOT_CONNECTED": {
+      "title": "Non connesso",
+      "explanation": "Accedi prima alla telecamera.",
+      "steps": []
+    },
+    "ERR_SD_NOT_AUTHENTICATED": {
+      "title": "Non connesso alla telecamera",
+      "explanation": "La connessione alle registrazioni della telecamera si è interrotta.",
+      "steps": [
+        "Disconnettiti e accedi di nuovo."
+      ]
+    },
+    "ERR_NO_SD_CARD": {
+      "title": "Nessuna scheda di memoria trovata",
+      "explanation": "La telecamera non ha una scheda microSD oppure non è formattata.",
+      "steps": [
+        "Controlla la scheda nell'app Tapo in Archiviazione e registrazione."
+      ]
+    },
+    "ERR_SD_LOADING": {
+      "title": "La scheda di memoria si sta ancora caricando",
+      "explanation": "La telecamera sta leggendo la scheda microSD dopo un riavvio.",
+      "steps": [
+        "Attendi un minuto, poi seleziona Aggiorna."
+      ]
+    },
+    "ERR_CAMERA_BUSY": {
+      "title": "La telecamera è occupata",
+      "explanation": "Un'altra app o un telefono sta già riproducendo una registrazione da questa telecamera.",
+      "steps": [
+        "Chiudi la riproduzione delle registrazioni nell'app Tapo sul telefono.",
+        "Riprova tra un minuto."
+      ]
+    },
+    "ERR_SESSION_EXPIRED": {
+      "title": "La telecamera ha chiuso la sessione",
+      "explanation": "Succede dopo un po' di tempo o quando la telecamera si riavvia.",
+      "steps": [
+        "Disconnettiti e accedi di nuovo."
+      ]
+    },
+    "ERR_RECORDINGS_FAILED": {
+      "title": "Impossibile caricare le registrazioni",
+      "explanation": "La telecamera non ha inviato l'elenco delle registrazioni.",
+      "steps": [
+        "Seleziona Aggiorna.",
+        "Disconnettiti e accedi di nuovo se il problema persiste."
+      ]
+    },
+    "ERR_REFRESH_FAILED": {
+      "title": "Impossibile aggiornare",
+      "explanation": "La telecamera non ha inviato l'elenco dei giorni con registrazioni.",
+      "steps": [
+        "Riprova tra un momento."
+      ]
+    },
+    "ERR_DOWNLOAD_EMPTY": {
+      "title": "La telecamera non ha inviato video per questa registrazione",
+      "explanation": "La registrazione potrebbe essere ancora in corso oppure essere stata sovrascritta sulla scheda.",
+      "steps": [
+        "Attendi che la registrazione termini, poi riprova.",
+        "Scegli un'altra registrazione."
+      ]
+    },
+    "ERR_DOWNLOAD_FAILED": {
+      "title": "Download non riuscito",
+      "explanation": "La telecamera ha smesso di inviare la registrazione.",
+      "steps": [
+        "Seleziona Riprova."
+      ]
+    },
+    "ERR_DOWNLOAD_NETWORK": {
+      "title": "Connessione persa durante il download",
+      "explanation": "Il collegamento Wi-Fi con la telecamera si è interrotto.",
+      "steps": [
+        "Seleziona Riprova.",
+        "Avvicina la telecamera al router."
+      ]
+    },
+    "ERR_DISK_FULL": {
+      "title": "Disco pieno",
+      "explanation": "Non c'è più spazio libero nella cartella dei download.",
+      "steps": [
+        "Libera spazio oppure scegli un'altra cartella in Impostazioni."
+      ]
+    },
+    "ERR_STORAGE_PERM": {
+      "title": "Impossibile usare questa cartella",
+      "explanation": "L'app non ha i permessi per salvare file in questa posizione.",
+      "steps": [
+        "Scegli una cartella di tua proprietà, ad esempio in Documenti."
+      ]
+    },
+    "ERR_CREDENTIAL_STORE": {
+      "title": "Impossibile memorizzare la password",
+      "explanation": "Gestione credenziali di Windows ha rifiutato il salvataggio. Sei comunque connesso.",
+      "steps": [
+        "Deseleziona «Ricorda su questo PC» oppure controlla Gestione credenziali nelle impostazioni di Windows."
+      ]
+    },
+    "ERR_HELPER_START": {
+      "title": "Impossibile avviare la connessione alla telecamera",
+      "explanation": "Una parte dell'app non è stata estratta oppure è stata bloccata su questo PC.",
+      "steps": [
+        "Chiudi TapFeed e riaprilo.",
+        "Verifica che l'antivirus non abbia messo in quarantena tapo-helper.exe."
+      ]
+    },
+    "ERR_HELPER_STOPPED": {
+      "title": "Connessione alla telecamera interrotta",
+      "explanation": "Il componente dell'app che comunica con la telecamera si è chiuso in modo imprevisto.",
+      "steps": [
+        "Disconnettiti e accedi di nuovo."
+      ]
+    },
+    "ERR_UPDATE_CHECK": {
+      "title": "Impossibile controllare gli aggiornamenti",
+      "explanation": "Impossibile raggiungere GitHub.",
+      "steps": [
+        "Controlla la connessione a Internet e riprova più tardi."
+      ]
+    },
+    "ERR_SETTINGS": {
+      "title": "Impossibile salvare le impostazioni",
+      "explanation": "Non è stato possibile scrivere il file delle impostazioni.",
+      "steps": [
+        "Chiudi eventuali altre istanze di TapFeed e riprova."
+      ]
+    },
+    "ERR_UNKNOWN": {
+      "title": "Qualcosa è andato storto",
+      "explanation": "L'app non è riuscita a stabilire esattamente cosa sia successo.",
+      "steps": [
+        "Riprova.",
+        "Se il problema persiste, copia i dettagli tecnici e segnalalo su GitHub."
+      ]
+    },
+    "ERR_SCREENSHOT": {
+      "title": "Schermata non salvata",
+      "explanation": "Non è stato possibile salvare l'immagine nella cartella dei download.",
+      "steps": [
+        "Verifica in Impostazioni che la cartella dei download esista e abbia spazio libero."
+      ]
+    },
+    "ERR_NOTHING_PLAYING": {
+      "title": "Nessuna riproduzione in corso",
+      "explanation": "Avvia la vista in diretta o riproduci una registrazione, poi salva la schermata.",
+      "steps": []
+    },
+    "ERR_PTZ_UNSUPPORTED": {
+      "title": "Questa telecamera non può ruotare",
+      "explanation": "Non ha un motore di rotazione e inclinazione, quindi i controlli di movimento sono nascosti.",
+      "steps": []
+    },
+    "ERR_PTZ_MOVE": {
+      "title": "La telecamera non si è mossa",
+      "explanation": "Potrebbe aver raggiunto il fine corsa oppure essere occupata.",
+      "steps": [
+        "Prova nella direzione opposta.",
+        "Attendi un momento e riprova."
+      ]
+    },
+    "ERR_PTZ_PRESET_MISSING": {
+      "title": "Posizione salvata non più disponibile",
+      "explanation": "La telecamera ha segnalato che questa posizione salvata è stata eliminata o non è più valida.",
+      "steps": [
+        "Apri l'app Tapo, salva di nuovo questa inquadratura e poi accedi di nuovo."
+      ]
+    },
+    "ERR_PTZ_PRESET_SAVE": {
+      "title": "Impossibile salvare questa posizione",
+      "explanation": "La telecamera ha rifiutato il salvataggio dell'inquadratura corrente (potrebbe aver raggiunto il limite di posizioni salvate).",
+      "steps": [
+        "Rimuovi una posizione salvata inutilizzata e riprova."
+      ]
+    },
+    "ERR_PTZ_PRESET_DELETE": {
+      "title": "Impossibile rimuovere la posizione salvata",
+      "explanation": "La telecamera non ha accettato la rimozione di questa posizione salvata.",
+      "steps": [
+        "Riprova oppure rimuovila dall'app Tapo."
+      ]
+    },
+    "ERR_PRIVACY_FAILED": {
+      "title": "Impossibile cambiare la modalità privacy",
+      "explanation": "La telecamera non ha accettato la modifica della modalità privacy.",
+      "steps": [
+        "Attendi un momento e riprova."
+      ]
+    },
+    "ERR_ALARM_FAILED": {
+      "title": "Impossibile controllare la sirena",
+      "explanation": "La telecamera non ha accettato il comando manuale della sirena.",
+      "steps": [
+        "Verifica che allarme/sirena siano supportati da questo modello e riprova."
+      ]
+    },
+    "ERR_CAMERA_CONTROL": {
+      "title": "La telecamera ha rifiutato questa impostazione",
+      "explanation": "Il firmware di questa telecamera non ha accettato la modifica dell'impostazione.",
+      "steps": [
+        "Riprova oppure cambiala nell'app Tapo se questo modello la limita."
+      ]
+    },
+    "ERR_TALK_UNSUPPORTED": {
+      "title": "Audio bidirezionale non disponibile",
+      "explanation": "Questa telecamera non supporta la funzione per parlare tramite il suo altoparlante.",
+      "steps": []
+    },
+    "ERR_TALK_BUSY": {
+      "title": "L'altoparlante della telecamera è occupato",
+      "explanation": "Un'altra app o un altro dispositivo sta già parlando tramite questa telecamera.",
+      "steps": [
+        "Chiudi l'app Tapo sul telefono e riprova."
+      ]
+    },
+    "ERR_TALK_FAILED": {
+      "title": "Audio bidirezionale interrotto",
+      "explanation": "La telecamera non è riuscita a mantenere aperta la connessione all'altoparlante.",
+      "steps": [
+        "Assicurati di aver inserito la password dell'app Tapo nella schermata di accesso.",
+        "Prova a selezionare di nuovo Parla."
+      ]
+    },
+    "ERR_MIC_DENIED": {
+      "title": "Permesso per il microfono negato",
+      "explanation": "TapFeed ha bisogno di accedere al microfono per parlare attraverso la telecamera.",
+      "steps": [
+        "Consenti l'accesso al microfono per le app desktop in Impostazioni di Windows, Privacy e sicurezza, Microfono.",
+        "Seleziona di nuovo Parla."
+      ]
+    },
+    "ERR_MIC_UNAVAILABLE": {
+      "title": "Nessun microfono trovato",
+      "explanation": "Windows non rileva alcun microfono funzionante su questo PC.",
+      "steps": [
+        "Collega o attiva un microfono, poi seleziona di nuovo Parla."
+      ]
+    }
+  },
+  "about": {
+    "title": "Informazioni",
+    "intro": "TapFeed mostra in diretta la tua telecamera Tapo e ti permette di sfogliare, riprodurre e salvare le registrazioni della scheda di memoria.",
+    "thanksTitle": "Grazie",
+    "thanksUse": "Grazie per aver scelto TapFeed.",
+    "coffee": "Ti piace il progetto? Offrimi un caffè!",
+    "coffeeLink": "Offrimi un caffè",
+    "bugs": "Hai trovato un bug? Apri la pagina delle segnalazioni e seleziona New issue.",
+    "bugsLink": "Segnala un bug",
+    "credits": "Connessione alla telecamera tramite pytapo di Juraj Nyíri. Video tramite mpv.",
+    "heading": "TapFeed (precedentemente Tapo-Viewer)",
+    "palestineAlt": "Palestina libera"
+  },
+  "ptz": {
+    "title": "Muovi telecamera",
+    "left": "Ruota a sinistra",
+    "right": "Ruota a destra",
+    "up": "Inclina verso l'alto",
+    "down": "Inclina verso il basso",
+    "presets": "Posizioni salvate",
+    "managePresets": "Salva o rimuovi posizioni",
+    "namePlaceholder": "Nome per la vista corrente",
+    "saveCurrent": "Salva corrente",
+    "noPresets": "Nessuna posizione salvata.",
+    "deletePreset": "Rimuovi",
+    "presetSaved": "Posizione salvata.",
+    "presetDeleted": "Posizione rimossa.",
+    "presetFailed": "Impossibile aggiornare le posizioni salvate.",
+    "edge": "La telecamera non si è mossa. Potrebbe essere a fine corsa."
+  },
+  "talk": {
+    "start": "Parla",
+    "stop": "Smetti di parlare",
+    "talking": "In conversazione",
+    "connecting": "Connessione…",
+    "live": "Mic attivo"
+  }
+}

@@ -1,21 +1,43 @@
 # TapFeed
 
-> TapFeed (formerly Tapo-Viewer) is a free, open-source Windows 10/11 app for TP-Link Tapo security cameras. It shows live video (RTSP, HD or SD, with sound), lists and downloads the recordings on the camera's microSD card by calendar day, takes screenshots, and pans and tilts cameras that have a motor. It talks to the camera on the local network only; no Tapo Care subscription or cloud is needed. MIT License.
+> TapFeed (formerly Tapo-Viewer) is a free, open-source desktop app for TP-Link Tapo security cameras on Windows 10/11 (64-bit), macOS (Apple Silicon), and Linux (x86_64). It plays live video (RTSP, HD or SD, with sound), browses and downloads microSD card recordings by calendar day, draws on-video detection boxes, supports two-way audio, pan & tilt (with preset save/delete), privacy mode, manual siren, quick camera controls (LED, night vision, flip 180°, speaker/mic volume), SD card storage health, and Tapo Hub child-camera switching. It talks to the camera on the local network only; no Tapo Care subscription or cloud is needed. MIT License.
 
-- Download: https://github.com/zaifears/TapFeed/releases/latest (one file, TapFeed-<version>.exe, no install)
+- Project page: https://shahoriar.bd/projects/tapfeed
+- Download: https://github.com/zaifears/TapFeed/releases/latest (Windows: TapFeed-<version>.exe, macOS Apple Silicon: TapFeed-<version>-macos-arm64.dmg, Linux: .deb and .tar.gz)
 - Source and issues: https://github.com/zaifears/TapFeed (previously github.com/zaifears/tapo-viewer, which redirects)
-- Built with: Rust and Tauri 2 (window and logic), libmpv (video), and pytapo by Juraj Nyíri (camera connection, via a bundled Python helper)
+- Built with: Rust and Tauri 2 (desktop shell and pure-Rust MPEG-TS to MKV remuxer), libmpv (video), and pytapo 3.4.45 by Juraj Nyíri (camera connection via a bundled Python helper)
+
+## Supported TP-Link Tapo models
+
+- Indoor cameras: Tapo C100, C110, C120, C121, C200, C210, C211, C212, C220, C225, TC70
+- Outdoor cameras: Tapo C310, C320WS, C325WB, C500, C510W, C520WS
+- Tapo Hubs & paired child cameras: H200 Hub with paired battery/doorbell cameras such as C420, C425, D230 (battery cameras usually lack RTSP live view, so TapFeed browses/downloads their Hub SD card recordings and controls supported camera settings over a shared Hub session)
+- Hardware-specific controls (PTZ motor, saved presets, two-way audio speaker, privacy lens mask, manual siren, LED, night vision, image flip, speaker/mic volume) are probed on connect and shown only when supported by the camera's firmware.
 
 ## How to connect
 
-- Camera IP: Tapo app, camera, Settings, Device info.
-- Camera Account (for live video): Tapo app, camera, Settings, Advanced settings, Camera Account.
-- Some cameras also need the Tapo app password to list and download recordings; tick "My Tapo app password is different".
+- Camera IP: Tapo app → Camera → Settings → Device Info.
+- Camera Account (for RTSP live video): Tapo app → Camera → Settings → Advanced Settings → Camera Account.
+- Tapo app password (for SD card recordings & controls on most firmware): tick "My Tapo app password is different" if it differs from your Camera Account password.
 
-## Facts
+## Key facts
 
-- Recordings download as .mkv video files with the camera's sound, which VLC, mpv and most players open.
-- Saved passwords are stored only in Windows Credential Manager, and only when the user ticks "Remember on this PC".
-- Battery-powered Tapo cameras usually do not offer RTSP, so live view will not work with them.
-- Interface text comes from JSON files in desktop/ui/locales; new translations are welcome.
+- Recordings download as .mkv video files with camera audio (remuxed in pure Rust, no FFmpeg required), playable in VLC, mpv, and most video players.
+- Saved passwords are stored only in the OS credential store (Windows Credential Manager, macOS Keychain, or Linux Secret Service) when the user checks "Remember on this PC".
+- Every Windows release is scanned on VirusTotal before publishing (https://github.com/zaifears/TapFeed/blob/main/docs/SECURITY-SCAN.md).
 - TapFeed is not affiliated with TP-Link.
+
+## Supported languages (10 built-in)
+
+TapFeed ships with 10 built-in interface languages (preserved across updates) and accepts custom JSON locales in desktop/ui/locales/:
+
+- English (en): Free desktop viewer for TP-Link Tapo cameras on Windows, macOS, and Linux — live view, SD card downloads, PTZ, two-way audio, privacy mode, no Tapo Care required.
+- Deutsch (de): Kostenlose Desktop-App für TP-Link Tapo Kameras (Windows, macOS, Linux) — Live-Ansicht, SD-Karten-Aufnahmen herunterladen, Schwenken/Neigen, Gegensprechen, Privatsphäre-Modus ohne Tapo Care.
+- Español (es): Aplicación de escritorio gratuita para cámaras TP-Link Tapo (Windows, macOS, Linux) — vista en vivo, descarga de grabaciones microSD, movimiento PTZ, audio bidireccional y modo privacidad sin Tapo Care.
+- Français (fr): Application de bureau gratuite pour caméras TP-Link Tapo (Windows, macOS, Linux) — vue en direct, téléchargement des enregistrements microSD, PTZ, audio bidirectionnel et mode confidentialité sans Tapo Care.
+- Português (Brasil) (pt-BR): Aplicativo gratuito para câmeras TP-Link Tapo no Windows, macOS e Linux — visualização ao vivo, download de gravações do cartão microSD, PTZ, áudio bidirecional e modo privacidade sem Tapo Care.
+- Italiano (it): App desktop gratuita per telecamere TP-Link Tapo su Windows, macOS e Linux — vista live, download registrazioni microSD, PTZ, audio bidirezionale e modalità privacy senza Tapo Care.
+- Polski (pl): Darmowa aplikacja na komputer dla kamer TP-Link Tapo (Windows, macOS, Linux) — podgląd na żywo, pobieranie nagrań z karty microSD, obrót PTZ, dwukierunkowe audio i tryb prywatności bez Tapo Care.
+- 日本語 (ja): Windows・macOS・Linux 対応の無料 TP-Link Tapo カメラデスクトップアプリ。ライブ視聴、microSD 録画のダウンロード、パン・チルト操作、双方向通話、プライバシーモードを Tapo Care なしで利用可能。
+- Türkçe (tr): Windows, macOS ve Linux için ücretsiz TP-Link Tapo kamera masaüstü uygulaması — canlı izleme, microSD kayıt indirme, PTZ, çift yönlü ses ve gizlilik modu (Tapo Care gerekmez).
+- বাংলা (bn): Windows, macOS ও Linux-এর জন্য ফ্রি TP-Link Tapo ক্যামেরা ডেস্কটপ অ্যাপ — লাইভ ভিউ, microSD রেকর্ডিং ডাউনলোড, PTZ, দ্বিমুখী অডিও ও প্রাইভেসি মোড (Tapo Care ছাড়াই)।

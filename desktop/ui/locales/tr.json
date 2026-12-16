@@ -89,6 +89,44 @@
     "boxes": "Algılama kutularını göster",
     "screenshotSaved": "Ekran görüntüsü kaydedildi: {name}"
   },
+  "privacy": {
+    "toggle": "Gizlilik modu",
+    "off": "Gizlilik",
+    "on": "Gizlilik açık",
+    "activeTitle": "Gizlilik modu açık",
+    "activeDetail": "Kamera lensi kapalı ve canlı görüntü duraklatıldı. Kayıtlı videolara yine de göz atabilir ve bunları oynatabilirsiniz.",
+    "turnOff": "Gizlilik modunu kapat",
+    "failed": "Gizlilik modu değiştirilemedi."
+  },
+  "alarm": {
+    "toggle": "Manuel siren",
+    "start": "Siren",
+    "stop": "Sireni durdur",
+    "confirmStart": "Kameranın alarm sireni şimdi çalınsın mı?",
+    "started": "Siren çalıyor.",
+    "stopped": "Siren durduruldu.",
+    "failed": "Siren kontrol edilemedi."
+  },
+  "camControls": {
+    "title": "Kamera kontrolleri",
+    "button": "Kontroller",
+    "led": "Durum LED'i",
+    "flip": "180° çevir",
+    "nightVision": "Gece görüşü",
+    "nvAuto": "Otomatik",
+    "nvOn": "Açık",
+    "nvOff": "Kapalı",
+    "speaker": "Kamera hoparlörü",
+    "mic": "Kamera mikrofonu",
+    "micMute": "Sessize al",
+    "failed": "Kamera ayarı güncellenemedi."
+  },
+  "hub": {
+    "selectCamera": "Hub kamerası",
+    "noLiveTitle": "Bu Hub kamerası için canlı görüntü kullanılamıyor",
+    "noLiveDetail": "Pilli ve Hub'a bağlı kameralar genellikle RTSP canlı akışı sunmaz. Yine de SD kart kayıtlarına göz atabilir, bunları oynatabilir ve kamera kontrollerini kullanabilirsiniz.",
+    "switchFailed": "Hub kamerası değiştirilemedi."
+  },
   "calendar": {
     "title": "Kayıtlar",
     "previous": "Önceki ay",
@@ -108,7 +146,20 @@
     ],
     "weekStart": 1,
     "dayLabel": "{date}",
-    "dayLabelRec": "{date}, kayıt var"
+    "dayLabelRec": "{date}, kayıt var",
+    "sdUsage": "SD kart: {used} / {total} GB",
+    "sdUsagePercent": "SD kart: %{percent} dolu",
+    "sdCard": "SD kart",
+    "sdStatus": {
+      "normal": "Sağlıklı",
+      "full": "Dolu",
+      "unformatted": "Biçimlendirme gerekli",
+      "formatting": "Biçimlendiriliyor…",
+      "offline": "SD kart yok",
+      "insufficient": "Alan az",
+      "abnormal": "Hata",
+      "unknown": "Bilinmiyor"
+    }
   },
   "clips": {
     "title": "{date}",
@@ -214,6 +265,8 @@
   "settings": {
     "title": "Ayarlar",
     "language": "Dil",
+    "languageAiNote": "Bu çeviriler yapay zekâ ile hazırlanmıştır. Kulağa doğal gelmeyen veya anlaşılmayan bir ifade görürseniz lütfen GitHub üzerinden düzeltme önerisinde bulunun.",
+    "languageContribute": "GitHub'da katkıda bulun",
     "languageHint": "Dil eklemek için dil klasörünü açın, _template.json dosyasını de.json gibi yeni bir adla kopyalayın, metinleri çevirin ve uygulamayı yeniden başlatın.",
     "microphone": "Mikrofon",
     "microphoneHint": "Hoparlörlü kameralarda çift yönlü ses için kullanılır.",
@@ -554,6 +607,41 @@
         "Tapo uygulamasını açıp bu görüş konumunu yeniden kaydedin, ardından tekrar oturum açın."
       ]
     },
+    "ERR_PTZ_PRESET_SAVE": {
+      "title": "Bu konum kaydedilemedi",
+      "explanation": "Kamera mevcut görüş konumunu kaydetmeyi reddetti (kayıtlı konum sınırına ulaşmış olabilir).",
+      "steps": [
+        "Kullanılmayan bir kayıtlı konumu kaldırıp tekrar deneyin."
+      ]
+    },
+    "ERR_PTZ_PRESET_DELETE": {
+      "title": "Kayıtlı konum kaldırılamadı",
+      "explanation": "Kamera bu kayıtlı konumun kaldırılmasını kabul etmedi.",
+      "steps": [
+        "Tekrar deneyin veya Tapo uygulamasından kaldırın."
+      ]
+    },
+    "ERR_PRIVACY_FAILED": {
+      "title": "Gizlilik modu değiştirilemedi",
+      "explanation": "Kamera gizlilik modu değişikliğini kabul etmedi.",
+      "steps": [
+        "Biraz bekleyip tekrar deneyin."
+      ]
+    },
+    "ERR_ALARM_FAILED": {
+      "title": "Siren kontrol edilemedi",
+      "explanation": "Kamera manuel siren komutunu kabul etmedi.",
+      "steps": [
+        "Bu modelin alarm/siren özelliğini desteklediğini kontrol edip tekrar deneyin."
+      ]
+    },
+    "ERR_CAMERA_CONTROL": {
+      "title": "Kamera bu ayarı reddetti",
+      "explanation": "Bu kameranın yazılımı söz konusu ayarın değiştirilmesini kabul etmedi.",
+      "steps": [
+        "Tekrar deneyin veya bu model kısıtlıyorsa ayarı Tapo uygulamasından değiştirin."
+      ]
+    },
     "ERR_TALK_UNSUPPORTED": {
       "title": "Çift yönlü ses kullanılamıyor",
       "explanation": "Bu kamera hoparlörü üzerinden konuşmayı desteklemiyor.",
@@ -610,6 +698,14 @@
     "up": "Yukarı döndür",
     "down": "Aşağı döndür",
     "presets": "Kayıtlı konumlar",
+    "managePresets": "Konum kaydet veya kaldır",
+    "namePlaceholder": "Mevcut görünüm için ad",
+    "saveCurrent": "Mevcut konumu kaydet",
+    "noPresets": "Henüz kayıtlı konum yok.",
+    "deletePreset": "Kaldır",
+    "presetSaved": "Konum kaydedildi.",
+    "presetDeleted": "Konum kaldırıldı.",
+    "presetFailed": "Kayıtlı konumlar güncellenemedi.",
     "edge": "Kamera hareket etmedi. Hareket sınırına ulaşmış olabilir."
   },
   "talk": {

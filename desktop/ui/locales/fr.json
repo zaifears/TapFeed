@@ -1,0 +1,718 @@
+{
+  "_meta": {
+    "code": "fr",
+    "name": "Français",
+    "direction": "ltr"
+  },
+  "app": {
+    "name": "TapFeed",
+    "loading": "Démarrage…",
+    "formerly": "Anciennement Tapo-Viewer"
+  },
+  "nav": {
+    "camera": "Caméra",
+    "downloads": "Téléchargements",
+    "problems": "Problèmes",
+    "settings": "Paramètres",
+    "signOut": "Se déconnecter",
+    "main": "Menu principal",
+    "signIn": "Connexion",
+    "about": "À propos"
+  },
+  "login": {
+    "title": "Connecter votre caméra",
+    "intro": "Utilisez le compte caméra créé dans l’application Tapo.",
+    "host": "Adresse IP de la caméra",
+    "username": "Nom d’utilisateur du compte caméra",
+    "password": "Mot de passe du compte caméra",
+    "cloudToggle": "Mon mot de passe de l’appli Tapo est différent",
+    "cloudPassword": "Mot de passe de l’appli Tapo",
+    "remember": "Mémoriser sur ce PC",
+    "show": "Afficher",
+    "hide": "Masquer",
+    "connect": "Se connecter",
+    "connecting": "Connexion…",
+    "helpTitle": "Première fois ?",
+    "help1": "Dans l’application Tapo, ouvrez la caméra, puis Paramètres → Paramètres avancés → Compte caméra.",
+    "help2": "Créez-y un nom d’utilisateur et un mot de passe : c’est votre compte caméra.",
+    "help3": "La caméra et ce PC doivent être sur le même réseau.",
+    "missing": "Saisissez l’adresse IP de la caméra, le nom d’utilisateur et le mot de passe.",
+    "hostPlaceholder": "192.168.0.103",
+    "test": "Tester",
+    "testing": "Recherche de la caméra…",
+    "testOk": "Caméra détectée. La vidéo en direct et la connexion de contrôle répondent toutes les deux.",
+    "testNoVideo": "Un appareil répond à cette adresse, mais pas sur le port vidéo. Vérifiez qu’il s’agit bien de la caméra.",
+    "testNoControl": "La vidéo en direct répond, mais pas la connexion de contrôle. Les enregistrements risquent de ne pas se charger.",
+    "testNone": "Aucune réponse à cette adresse. Vérifiez l’IP dans l’application Tapo sous Informations sur l’appareil.",
+    "testBadHost": "Saisissez uniquement les chiffres, par exemple 192.168.0.103.",
+    "help4": "L’adresse IP se trouve dans l’application Tapo : ouvrez la caméra, puis Paramètres → Informations sur l’appareil.",
+    "checking": "Recherche de la caméra…",
+    "signingIn": "Connexion en cours. Cela peut prendre jusqu’à 30 secondes.",
+    "savedPassword": "Enregistré sur ce PC"
+  },
+  "camera": {
+    "live": "Direct",
+    "liveTitle": "Vue en direct",
+    "clipTitle": "Enregistrement, {date} {time}",
+    "backToLive": "Retour au direct",
+    "hideSide": "Masquer le calendrier et les enregistrements",
+    "showSide": "Afficher le calendrier et les enregistrements",
+    "showPicture": "Afficher l’image",
+    "quality": "Qualité",
+    "hd": "HD",
+    "sd": "SD",
+    "stopped": "La vue en direct est arrêtée.",
+    "livePaused": "La vue en direct est en pause pendant le téléchargement d’un enregistrement.",
+    "startLive": "Lancer le direct",
+    "opening": "Connexion au flux vidéo…",
+    "loadingClip": "Chargement de l’enregistrement… {percent}%",
+    "waitingClip": "En attente de la fin du téléchargement en cours…",
+    "buffering": "Mise en mémoire tampon…",
+    "playerStarting": "Préparation du lecteur…",
+    "play": "Lire",
+    "pause": "Pause",
+    "stop": "Arrêter",
+    "back10": "Reculer de 10 secondes",
+    "forward10": "Avancer de 10 secondes",
+    "mute": "Couper le son",
+    "unmute": "Rétablir le son",
+    "volume": "Volume",
+    "fullscreen": "Plein écran",
+    "exitFullscreen": "Quitter le plein écran",
+    "position": "Position dans l’enregistrement",
+    "model": "{model}",
+    "host": "Caméra sur {host}",
+    "retry": "Réessayer",
+    "externalTip": "Pour une lecture parfaitement fluide avec le son, ouvrez cet enregistrement dans VLC ou un autre lecteur vidéo.",
+    "openExternal": "Ouvrir dans un autre lecteur",
+    "screenshot": "Enregistrer une capture",
+    "boxes": "Afficher les cadres de détection",
+    "screenshotSaved": "Capture enregistrée : {name}"
+  },
+  "privacy": {
+    "toggle": "Mode privé",
+    "off": "Mode privé",
+    "on": "Mode privé activé",
+    "activeTitle": "Le mode privé est activé",
+    "activeDetail": "L’objectif est masqué et le direct est en pause. Vous pouvez toujours parcourir et lire les enregistrements sauvegardés.",
+    "turnOff": "Désactiver le mode privé",
+    "failed": "Impossible de modifier le mode privé."
+  },
+  "alarm": {
+    "toggle": "Sirène manuelle",
+    "start": "Sirène",
+    "stop": "Arrêter la sirène",
+    "confirmStart": "Déclencher la sirène d’alarme de la caméra maintenant ?",
+    "started": "Sirène activée.",
+    "stopped": "Sirène arrêtée.",
+    "failed": "Impossible de contrôler la sirène."
+  },
+  "camControls": {
+    "title": "Commandes caméra",
+    "button": "Commandes",
+    "led": "Voyant d’état",
+    "flip": "Pivoter à 180°",
+    "nightVision": "Vision nocturne",
+    "nvAuto": "Auto",
+    "nvOn": "Activée",
+    "nvOff": "Désactivée",
+    "speaker": "Haut-parleur caméra",
+    "mic": "Micro caméra",
+    "micMute": "Muet",
+    "failed": "Impossible de modifier ce réglage de la caméra."
+  },
+  "hub": {
+    "selectCamera": "Caméra du Hub",
+    "noLiveTitle": "La vue en direct n’est pas disponible pour cette caméra Hub",
+    "noLiveDetail": "Les caméras sur batterie ou associées à un Hub ne fournissent généralement pas de flux RTSP en direct. Vous pouvez tout de même parcourir les enregistrements de la carte SD et utiliser les commandes de la caméra.",
+    "switchFailed": "Impossible de changer de caméra Hub."
+  },
+  "calendar": {
+    "title": "Enregistrements",
+    "previous": "Mois précédent",
+    "next": "Mois suivant",
+    "hasRecordings": "Contient des enregistrements",
+    "today": "Aujourd’hui",
+    "loading": "Lecture de la carte SD…",
+    "refresh": "Actualiser",
+    "weekdays": [
+      "Lu",
+      "Ma",
+      "Me",
+      "Je",
+      "Ve",
+      "Sa",
+      "Di"
+    ],
+    "weekStart": 1,
+    "dayLabel": "{date}",
+    "dayLabelRec": "{date}, contient des enregistrements",
+    "sdUsage": "Carte SD : {used} / {total} Go",
+    "sdUsagePercent": "Carte SD : {percent}% utilisés",
+    "sdCard": "Carte SD",
+    "sdStatus": {
+      "normal": "OK",
+      "full": "Pleine",
+      "unformatted": "Formatage requis",
+      "formatting": "Formatage…",
+      "offline": "Aucune carte SD",
+      "insufficient": "Espace faible",
+      "abnormal": "Erreur",
+      "unknown": "Inconnu"
+    }
+  },
+  "clips": {
+    "title": "{date}",
+    "count": "{n} enregistrements",
+    "countOne": "1 enregistrement",
+    "all": "Tous",
+    "newestFirst": "Plus récents d’abord",
+    "oldestFirst": "Plus anciens d’abord",
+    "motion": "Mouvement",
+    "continuous": "Continu",
+    "detection": "Détection",
+    "types": {
+      "2": "Mouvement",
+      "3": "Sabotage caméra",
+      "4": "Franchissement de ligne",
+      "5": "Intrusion dans la zone",
+      "6": "Personne",
+      "7": "Pleurs de bébé",
+      "8": "Véhicule",
+      "9": "Animal de compagnie",
+      "10": "Alarme",
+      "11": "Aboiement",
+      "12": "Miaulement",
+      "13": "Bris de verre",
+      "14": "Alarme fumée",
+      "15": "Colis livré",
+      "16": "Colis récupéré",
+      "17": "Appel sonnette manqué",
+      "18": "Appel sonnette répondu",
+      "19": "Antivol",
+      "23": "Bébé hors champ",
+      "24": "Accompagnant",
+      "25": "Bébé endormi",
+      "26": "Bébé éveillé",
+      "27": "Visage couvert",
+      "28": "Sortie de zone sûre",
+      "30": "Mouvement du bébé",
+      "31": "Vidéo panoramique",
+      "33": "Animal",
+      "34": "Porte déverrouillée",
+      "35": "Portail ouvert",
+      "36": "Alarme monoxyde de carbone"
+    },
+    "filter": "Afficher",
+    "loading": "Chargement des enregistrements…",
+    "empty": "Aucun enregistrement ce jour-là.",
+    "emptyHint": "Choisissez un jour marqué sous la date.",
+    "emptyFilter": "Aucun enregistrement de ce type ce jour-là.",
+    "play": "Lire",
+    "download": "Télécharger",
+    "downloaded": "Téléchargé",
+    "queued": "En attente",
+    "downloading": "{percent}%",
+    "failed": "Échec",
+    "retry": "Réessayer",
+    "length": "Durée",
+    "start": "Début",
+    "end": "Fin",
+    "type": "Type",
+    "actions": "Actions",
+    "downloadToPlay": "Chargement de l’enregistrement…",
+    "until": "Jusqu’à {time}, {length}",
+    "playClip": "Lire l’enregistrement de {time}",
+    "downloadClip": "Télécharger l’enregistrement de {time}"
+  },
+  "downloads": {
+    "title": "Téléchargements",
+    "folder": "Enregistré dans",
+    "changeFolder": "Changer de dossier",
+    "openFolder": "Ouvrir le dossier",
+    "clearFinished": "Effacer terminés",
+    "empty": "Aucun téléchargement lors de cette session.",
+    "emptyHint": "Choisissez un enregistrement dans la page Caméra puis cliquez sur Télécharger.",
+    "clip": "Enregistrement",
+    "status": "État",
+    "queued": "En attente",
+    "downloading": "Téléchargement, {percent}%",
+    "done": "Enregistré",
+    "failed": "Échec",
+    "cancelled": "Annulé",
+    "cancel": "Annuler",
+    "play": "Lire",
+    "showFile": "Afficher dans le dossier",
+    "retry": "Réessayer",
+    "finishedToast": "{name} enregistré.",
+    "oneAtATime": "La caméra n’envoie qu’un enregistrement à la fois : les suivants attendent leur tour.",
+    "playing": "Lecture en cours"
+  },
+  "problems": {
+    "title": "Problèmes",
+    "intro": "Ce qui n’a pas fonctionné, expliqué simplement, et les pistes à essayer.",
+    "empty": "Aucun problème pour le moment.",
+    "whatToDo": "Que faire ?",
+    "technical": "Détails techniques",
+    "copy": "Copier les détails",
+    "copied": "Copié",
+    "openLogs": "Ouvrir le dossier des journaux",
+    "clear": "Vider la liste",
+    "seeDetails": "Voir les solutions",
+    "when": "{time}",
+    "code": "Code {code}"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "language": "Langue",
+    "languageAiNote": "Ces traductions ont été générées par IA. Si une formulation semble peu naturelle ou incorrecte, n’hésitez pas à proposer une correction sur GitHub.",
+    "languageContribute": "Contribuer sur GitHub",
+    "languageHint": "Pour ajouter une langue, ouvrez le dossier des langues, copiez _template.json sous un nouveau nom (ex. sv.json), traduisez les textes et redémarrez l’application.",
+    "microphone": "Microphone",
+    "microphoneHint": "Utilisé pour l’audio bidirectionnel sur les caméras dotées d’un haut-parleur.",
+    "microphoneDefault": "Par défaut du système",
+    "microphoneRefresh": "Actualiser les micros",
+    "downloads": "Dossier de téléchargement",
+    "cache": "Cache",
+    "cacheHint": "Enregistrements visionnés et vignettes de détection, afin de les rouvrir sans solliciter la caméra. Limité à 1 Go ; les plus anciens sont supprimés en premier.",
+    "cacheUsed": "{size} utilisés",
+    "clearCache": "Vider le cache",
+    "updates": "Mises à jour",
+    "checkOnStart": "Vérifier les mises à jour au démarrage",
+    "checkNow": "Vérifier maintenant",
+    "checking": "Vérification…",
+    "upToDate": "Vous disposez de la dernière version.",
+    "updateFound": "La version {version} est disponible.",
+    "checkFailed": "Impossible de joindre GitHub. Réessayez plus tard.",
+    "privacy": "La vérification interroge GitHub pour connaître la dernière version. Aucune donnée de la caméra n’est envoyée.",
+    "project": "Page du projet",
+    "pytapoPage": "pytapo sur GitHub",
+    "dataFolder": "Dossier de données",
+    "languageFolder": "Ouvrir le dossier des langues",
+    "camera": "Caméra",
+    "restart": "Redémarrer la caméra",
+    "restartHint": "Éteint puis rallume la caméra, comme si vous la débranchiez. Utile si elle n’enregistre plus ou ne répond plus. Elle sera hors ligne environ une minute, puis il faudra vous reconnecter.",
+    "restartConfirm": "Redémarrer la caméra maintenant ? Elle interrompra l’enregistrement, sera hors ligne environ une minute et TapFeed vous déconnectera. Les enregistrements déjà sur la carte SD sont conservés.",
+    "restarting": "La caméra redémarre. Reconnectez-vous dans environ une minute."
+  },
+  "update": {
+    "title": "TapFeed {version} est disponible",
+    "body": "Vous utilisez la version {current}. Téléchargez la nouvelle version depuis GitHub et remplacez ce fichier.",
+    "download": "Télécharger",
+    "later": "Plus tard",
+    "skip": "Ignorer cette version"
+  },
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "ok": "OK",
+    "notAvailable": "Non disponible"
+  },
+  "errors": {
+    "ERR_INPUT": {
+      "title": "Informations manquantes",
+      "explanation": "Saisissez l’adresse IP de la caméra, le nom d’utilisateur du compte caméra et son mot de passe.",
+      "steps": []
+    },
+    "ERR_CLOUD_AUTH": {
+      "title": "La caméra a refusé la connexion",
+      "explanation": "Les deux méthodes de connexion ont été refusées. De nombreuses caméras demandent aussi le mot de passe de votre application Tapo, pas seulement celui du compte caméra.",
+      "steps": [
+        "Cochez « Mon mot de passe de l’appli Tapo est différent » et saisissez le mot de passe utilisé dans l’application Tapo.",
+        "Vérifiez le nom d’utilisateur et le mot de passe du compte caméra dans l’application Tapo.",
+        "Attendez une minute entre deux essais. Trop d’erreurs bloquent temporairement la caméra."
+      ]
+    },
+    "ERR_CAMERA_LOCKED": {
+      "title": "La caméra est bloquée pour quelques minutes",
+      "explanation": "Après plusieurs mots de passe erronés, la caméra refuse les connexions pendant un moment.",
+      "steps": [
+        "Patientez plusieurs minutes sans réessayer : chaque tentative remet le compteur à zéro.",
+        "Vérifiez vos mots de passe dans l’application Tapo, puis connectez-vous une seule fois."
+      ]
+    },
+    "ERR_CLOUD_UNREACHABLE": {
+      "title": "La caméra n’a pas répondu",
+      "explanation": "Le PC n’a pas pu joindre la connexion de contrôle de la caméra.",
+      "steps": [
+        "Vérifiez l’adresse IP dans l’application Tapo sous Informations sur l’appareil.",
+        "Assurez-vous que ce PC et la caméra sont sur le même Wi-Fi ou réseau.",
+        "Autorisez TapFeed dans le pare-feu Windows ou votre antivirus."
+      ]
+    },
+    "ERR_CLOUD_UNKNOWN": {
+      "title": "La caméra a renvoyé une réponse incompréhensible",
+      "explanation": "Cela peut arriver avec un firmware très récent ou pendant un redémarrage de la caméra.",
+      "steps": [
+        "Patientez une minute et reconnectez-vous.",
+        "Si vous avez un mot de passe différent pour l’application Tapo, renseignez-le.",
+        "Si le problème persiste, copiez les détails techniques et signalez-le sur GitHub."
+      ]
+    },
+    "ERR_CONNECT_FAILED": {
+      "title": "Impossible de se connecter à la caméra",
+      "explanation": "La connexion a échoué pour une raison que l’application n’a pas pu déterminer.",
+      "steps": [
+        "Réessayez.",
+        "Redémarrez la caméra si le problème continue."
+      ]
+    },
+    "ERR_BAD_HOST": {
+      "title": "Cette adresse IP semble incorrecte",
+      "explanation": "Saisissez uniquement les chiffres, comme 192.168.0.103, sans http:// ni numéro de port.",
+      "steps": []
+    },
+    "ERR_CAMERA_TIMEOUT": {
+      "title": "La caméra met trop de temps à répondre",
+      "explanation": "Elle est peut-être occupée, en train de redémarrer ou trop éloignée du routeur.",
+      "steps": [
+        "Patientez un instant et réessayez.",
+        "Rapprochez la caméra du routeur ou redémarrez-la."
+      ]
+    },
+    "ERR_CAMERA_UNREACHABLE": {
+      "title": "Aucune caméra à cette adresse",
+      "explanation": "Aucune réponse n’a été reçue à cette adresse IP au bout de quelques secondes.",
+      "steps": [
+        "Vérifiez l’adresse IP dans l’application Tapo : caméra → Paramètres → Informations sur l’appareil.",
+        "Assurez-vous que la caméra est allumée et sur le même réseau que ce PC.",
+        "Cliquez sur « Tester » à côté de l’adresse IP pour vérifier à nouveau."
+      ]
+    },
+    "ERR_RTSP_AUTH": {
+      "title": "Connexion au direct refusée",
+      "explanation": "La caméra a rejeté le nom d’utilisateur ou le mot de passe du compte caméra pour le flux vidéo en direct.",
+      "steps": [
+        "Vérifiez le compte caméra dans l’application Tapo : caméra → Paramètres → Paramètres avancés → Compte caméra.",
+        "Déconnectez-vous puis reconnectez-vous avec le mot de passe corrigé."
+      ]
+    },
+    "ERR_RTSP_REFUSED": {
+      "title": "La caméra a refusé la vidéo en direct",
+      "explanation": "Le port vidéo de la caméra (554) n’a pas accepté la connexion.",
+      "steps": [
+        "Redémarrez la caméra.",
+        "Vérifiez qu’aucun pare-feu ne bloque le port 554."
+      ]
+    },
+    "ERR_LIVE_REJECTED": {
+      "title": "La vidéo en direct n’a pas démarré",
+      "explanation": "La caméra n’a envoyé aucun flux vidéo.",
+      "steps": [
+        "Essayez la qualité SD.",
+        "Fermez les autres applications qui affichent cette caméra, puis relancez le direct."
+      ]
+    },
+    "ERR_PLAYBACK_OPEN": {
+      "title": "Impossible de lire cet enregistrement",
+      "explanation": "Le fichier est introuvable ou endommagé.",
+      "steps": [
+        "Téléchargez à nouveau l’enregistrement."
+      ]
+    },
+    "ERR_PLAYBACK": {
+      "title": "Lecture interrompue",
+      "explanation": "Le lecteur n’a pas pu exécuter cette action.",
+      "steps": [
+        "Réessayez."
+      ]
+    },
+    "ERR_PLAYER_START": {
+      "title": "Le lecteur vidéo n’a pas pu démarrer",
+      "explanation": "Un composant de l’application n’a pas pu être extrait ou chargé sur ce PC.",
+      "steps": [
+        "Fermez TapFeed et relancez-le.",
+        "Vérifiez que votre antivirus n’a pas bloqué ou supprimé des fichiers dans le dossier de données."
+      ]
+    },
+    "ERR_PLAYER_STARTING": {
+      "title": "Le lecteur démarre encore",
+      "explanation": "Attendez une seconde puis réessayez.",
+      "steps": []
+    },
+    "ERR_FILE_MISSING": {
+      "title": "Le fichier est introuvable",
+      "explanation": "Il a été déplacé ou supprimé après son téléchargement.",
+      "steps": [
+        "Téléchargez à nouveau l’enregistrement."
+      ]
+    },
+    "ERR_NOT_CONNECTED": {
+      "title": "Non connecté",
+      "explanation": "Connectez-vous d’abord à la caméra.",
+      "steps": []
+    },
+    "ERR_SD_NOT_AUTHENTICATED": {
+      "title": "Déconnecté de la caméra",
+      "explanation": "La connexion aux enregistrements de la caméra a été perdue.",
+      "steps": [
+        "Déconnectez-vous puis reconnectez-vous."
+      ]
+    },
+    "ERR_NO_SD_CARD": {
+      "title": "Aucune carte mémoire détectée",
+      "explanation": "La caméra ne contient pas de carte microSD, ou celle-ci n’est pas formatée.",
+      "steps": [
+        "Vérifiez la carte dans l’application Tapo sous Stockage et enregistrement."
+      ]
+    },
+    "ERR_SD_LOADING": {
+      "title": "La carte mémoire est en cours de chargement",
+      "explanation": "La caméra lit sa carte microSD après un redémarrage.",
+      "steps": [
+        "Patientez une minute, puis cliquez sur « Actualiser »."
+      ]
+    },
+    "ERR_CAMERA_BUSY": {
+      "title": "La caméra est occupée",
+      "explanation": "Une autre application ou un téléphone lit déjà un enregistrement sur cette caméra.",
+      "steps": [
+        "Fermez la lecture d’enregistrement dans l’application Tapo sur votre téléphone.",
+        "Réessayez dans une minute."
+      ]
+    },
+    "ERR_SESSION_EXPIRED": {
+      "title": "La caméra a fermé la session",
+      "explanation": "Cela se produit au bout d’un certain temps ou lorsque la caméra redémarre.",
+      "steps": [
+        "Déconnectez-vous puis reconnectez-vous."
+      ]
+    },
+    "ERR_RECORDINGS_FAILED": {
+      "title": "Impossible de charger les enregistrements",
+      "explanation": "La caméra n’a pas envoyé la liste des enregistrements.",
+      "steps": [
+        "Cliquez sur « Actualiser ».",
+        "Déconnectez-vous puis reconnectez-vous si l’échec persiste."
+      ]
+    },
+    "ERR_REFRESH_FAILED": {
+      "title": "Échec de l’actualisation",
+      "explanation": "La caméra n’a pas envoyé la liste des jours enregistrés.",
+      "steps": [
+        "Réessayez dans un instant."
+      ]
+    },
+    "ERR_DOWNLOAD_EMPTY": {
+      "title": "La caméra n’a envoyé aucune vidéo pour cet enregistrement",
+      "explanation": "L’enregistrement est peut-être encore en cours ou a été écrasé sur la carte.",
+      "steps": [
+        "Attendez la fin de l’enregistrement, puis réessayez.",
+        "Choisissez un autre enregistrement."
+      ]
+    },
+    "ERR_DOWNLOAD_FAILED": {
+      "title": "Échec du téléchargement",
+      "explanation": "La caméra a cessé d’envoyer l’enregistrement.",
+      "steps": [
+        "Cliquez sur « Réessayer »."
+      ]
+    },
+    "ERR_DOWNLOAD_NETWORK": {
+      "title": "Connexion interrompue pendant le téléchargement",
+      "explanation": "La liaison Wi-Fi avec la caméra a été coupée.",
+      "steps": [
+        "Cliquez sur « Réessayer ».",
+        "Rapprochez la caméra du routeur."
+      ]
+    },
+    "ERR_DISK_FULL": {
+      "title": "Disque plein",
+      "explanation": "Il n’y a plus d’espace libre dans le dossier de téléchargement.",
+      "steps": [
+        "Libérez de l’espace ou choisissez un autre dossier dans les Paramètres."
+      ]
+    },
+    "ERR_STORAGE_PERM": {
+      "title": "Impossible d’utiliser ce dossier",
+      "explanation": "L’application n’a pas l’autorisation d’y enregistrer des fichiers.",
+      "steps": [
+        "Choisissez un dossier vous appartenant, par exemple dans Documents."
+      ]
+    },
+    "ERR_CREDENTIAL_STORE": {
+      "title": "Impossible de mémoriser le mot de passe",
+      "explanation": "Le Gestionnaire d’identification Windows a refusé l’enregistrement. Vous restez connecté.",
+      "steps": [
+        "Décochez « Mémoriser sur ce PC » ou vérifiez le Gestionnaire d’identification dans les paramètres Windows."
+      ]
+    },
+    "ERR_HELPER_START": {
+      "title": "Impossible de démarrer la connexion caméra",
+      "explanation": "Un composant de l’application n’a pas pu être extrait ou a été bloqué sur ce PC.",
+      "steps": [
+        "Fermez TapFeed et relancez-le.",
+        "Vérifiez que votre antivirus n’a pas mis tapo-helper.exe en quarantaine."
+      ]
+    },
+    "ERR_HELPER_STOPPED": {
+      "title": "La connexion caméra s’est arrêtée",
+      "explanation": "Le module qui communique avec la caméra s’est fermé de manière inattendue.",
+      "steps": [
+        "Déconnectez-vous puis reconnectez-vous."
+      ]
+    },
+    "ERR_UPDATE_CHECK": {
+      "title": "Impossible de vérifier les mises à jour",
+      "explanation": "GitHub n’a pas pu être joint.",
+      "steps": [
+        "Vérifiez votre connexion Internet et réessayez plus tard."
+      ]
+    },
+    "ERR_SETTINGS": {
+      "title": "Impossible d’enregistrer les paramètres",
+      "explanation": "Le fichier de paramètres n’a pas pu être écrit.",
+      "steps": [
+        "Fermez les autres instances de TapFeed et réessayez."
+      ]
+    },
+    "ERR_UNKNOWN": {
+      "title": "Une erreur est survenue",
+      "explanation": "L’application n’a pas pu déterminer précisément ce qui s’est passé.",
+      "steps": [
+        "Réessayez.",
+        "Si le problème persiste, copiez les détails techniques et signalez-le sur GitHub."
+      ]
+    },
+    "ERR_SCREENSHOT": {
+      "title": "La capture n’a pas été enregistrée",
+      "explanation": "L’image n’a pas pu être enregistrée dans le dossier de téléchargement.",
+      "steps": [
+        "Vérifiez dans les Paramètres que le dossier de téléchargement existe et dispose d’espace libre."
+      ]
+    },
+    "ERR_NOTHING_PLAYING": {
+      "title": "Aucune lecture en cours",
+      "explanation": "Lancez la vue en direct ou lisez un enregistrement avant de prendre une capture.",
+      "steps": []
+    },
+    "ERR_PTZ_UNSUPPORTED": {
+      "title": "Cette caméra ne peut pas pivoter",
+      "explanation": "Elle ne dispose pas de moteur de rotation ou d’inclinaison : les commandes de mouvement sont masquées.",
+      "steps": []
+    },
+    "ERR_PTZ_MOVE": {
+      "title": "La caméra n’a pas bougé",
+      "explanation": "Elle est peut-être en butée ou occupée.",
+      "steps": [
+        "Essayez l’autre direction.",
+        "Patientez un instant et réessayez."
+      ]
+    },
+    "ERR_PTZ_PRESET_MISSING": {
+      "title": "Position enregistrée indisponible",
+      "explanation": "La caméra indique que cette position a été supprimée ou n’est plus valide.",
+      "steps": [
+        "Ouvrez l’application Tapo, réenregistrez ce point de vue puis reconnectez-vous."
+      ]
+    },
+    "ERR_PTZ_PRESET_SAVE": {
+      "title": "Impossible d’enregistrer cette position",
+      "explanation": "La caméra a refusé d’enregistrer le point de vue actuel (le nombre maximal de positions est peut-être atteint).",
+      "steps": [
+        "Supprimez une position inutilisée et réessayez."
+      ]
+    },
+    "ERR_PTZ_PRESET_DELETE": {
+      "title": "Impossible de supprimer cette position",
+      "explanation": "La caméra a refusé la suppression de cette position enregistrée.",
+      "steps": [
+        "Réessayez ou supprimez-la depuis l’application Tapo."
+      ]
+    },
+    "ERR_PRIVACY_FAILED": {
+      "title": "Impossible de modifier le mode privé",
+      "explanation": "La caméra n’a pas accepté le changement du mode privé.",
+      "steps": [
+        "Patientez un instant et réessayez."
+      ]
+    },
+    "ERR_ALARM_FAILED": {
+      "title": "Impossible de contrôler la sirène",
+      "explanation": "La caméra n’a pas accepté la commande de sirène manuelle.",
+      "steps": [
+        "Vérifiez que l’alarme/sirène est prise en charge par ce modèle et réessayez."
+      ]
+    },
+    "ERR_CAMERA_CONTROL": {
+      "title": "La caméra a refusé ce réglage",
+      "explanation": "Le firmware de cette caméra n’a pas accepté la modification de ce paramètre.",
+      "steps": [
+        "Réessayez ou modifiez-le dans l’application Tapo si ce modèle le restreint."
+      ]
+    },
+    "ERR_TALK_UNSUPPORTED": {
+      "title": "Audio bidirectionnel indisponible",
+      "explanation": "Cette caméra ne permet pas de parler via son haut-parleur.",
+      "steps": []
+    },
+    "ERR_TALK_BUSY": {
+      "title": "Le haut-parleur de la caméra est occupé",
+      "explanation": "Une autre application ou un autre appareil parle déjà via cette caméra.",
+      "steps": [
+        "Fermez l’application Tapo sur votre téléphone et réessayez."
+      ]
+    },
+    "ERR_TALK_FAILED": {
+      "title": "L’audio bidirectionnel s’est arrêté",
+      "explanation": "La caméra n’a pas pu maintenir la connexion avec le haut-parleur.",
+      "steps": [
+        "Assurez-vous d’avoir saisi le mot de passe de votre application Tapo sur l’écran de connexion.",
+        "Cliquez à nouveau sur « Parler »."
+      ]
+    },
+    "ERR_MIC_DENIED": {
+      "title": "Accès au microphone refusé",
+      "explanation": "TapFeed a besoin d’accéder à votre microphone pour parler via la caméra.",
+      "steps": [
+        "Autorisez l’accès au microphone pour les applications de bureau dans Paramètres Windows → Confidentialité et sécurité → Microphone.",
+        "Cliquez à nouveau sur « Parler »."
+      ]
+    },
+    "ERR_MIC_UNAVAILABLE": {
+      "title": "Aucun microphone détecté",
+      "explanation": "Windows ne signale aucun microphone fonctionnel sur ce PC.",
+      "steps": [
+        "Branchez ou activez un microphone, puis cliquez à nouveau sur « Parler »."
+      ]
+    }
+  },
+  "about": {
+    "title": "À propos",
+    "intro": "TapFeed affiche votre caméra Tapo en direct et vous permet de parcourir, lire et enregistrer les vidéos de sa carte mémoire.",
+    "thanksTitle": "Merci",
+    "thanksUse": "Merci d’utiliser TapFeed.",
+    "coffee": "Vous aimez ce projet ? Offrez-moi un café !",
+    "coffeeLink": "M’offrir un café",
+    "bugs": "Un bug ? Ouvrez la page des tickets (Issues) et cliquez sur New issue.",
+    "bugsLink": "Signaler un bug",
+    "credits": "Connexion caméra par pytapo, de Juraj Nyíri. Lecture vidéo par mpv.",
+    "heading": "TapFeed (Anciennement Tapo-Viewer)",
+    "palestineAlt": "Free Palestine"
+  },
+  "ptz": {
+    "title": "Déplacer la caméra",
+    "left": "Tourner à gauche",
+    "right": "Tourner à droite",
+    "up": "Incliner vers le haut",
+    "down": "Incliner vers le bas",
+    "presets": "Positions enregistrées",
+    "managePresets": "Enregistrer ou supprimer des positions",
+    "namePlaceholder": "Nom de la vue actuelle",
+    "saveCurrent": "Enregistrer la vue",
+    "noPresets": "Aucune position enregistrée.",
+    "deletePreset": "Supprimer",
+    "presetSaved": "Position enregistrée.",
+    "presetDeleted": "Position supprimée.",
+    "presetFailed": "Impossible de mettre à jour les positions enregistrées.",
+    "edge": "La caméra n’a pas bougé. Elle a peut-être atteint sa butée."
+  },
+  "talk": {
+    "start": "Parler",
+    "stop": "Arrêter de parler",
+    "talking": "En cours",
+    "connecting": "Connexion…",
+    "live": "Micro actif"
+  }
+}
