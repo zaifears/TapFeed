@@ -2,7 +2,7 @@ name: Release
 
 # Pushing a stable tag such as v2.4.0 builds:
 #   - Windows: TapFeed-<ver>.exe (scanned with VirusTotal — blocks release on >=5 flags)
-#   - macOS:   TapFeed-<ver>-macos-arm64.dmg and TapFeed-<ver>-macos-x86_64.dmg
+#   - macOS:   TapFeed-<ver>-macos-arm64.dmg (Apple Silicon)
 #   - Linux:   TapFeed-<ver>-linux-x86_64.deb and TapFeed-<ver>-linux-x86_64.tar.gz
 # Pre-release tags with a hyphen (e.g. v2.4.0-beta.1) are handled by prerelease.yml.
 
@@ -112,8 +112,6 @@ jobs:
         include:
           - runner: macos-latest
             arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     defaults:
